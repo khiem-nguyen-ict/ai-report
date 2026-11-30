@@ -4,7 +4,7 @@
  *  2. Extract the last date from app-data/messages.json
  *  3. Sanitize the message log
  *  4. Build data prompt (JSON-request, no CSS/HTML embedding)
- *  5. Generate structured report JSON via selected AI engine (claude/gemini/cohere)
+ *  5. Generate structured report JSON via Cohere AI engine
  *  6. Render final branded HTML locally and validate before sending
  */
 require("./src/utils/env-loader").loadEnv();
@@ -61,28 +61,23 @@ async function main(notifyOnly = false) {
     "utf-8",
   );
 
-  // Generate structured report JSON via the configured AI engine, then render
-  // final branded HTML locally. On parse/validation failure, save raw response
+  // Generate structured report JSON via the Cohere AI engine, then render
+  // final branded HTML locally. On parse failure, save raw response
   // for debugging and abort before sending.
   const { renderReportHtml } = require("./src/templates/render-report");
   let reportData;
 
   try {
-    if (process.env.AI_ENGINE === "GEMINI") {
-      const { generateReportData } = require("./src/services/gemini");
-      reportData = await generateReportData(prompt);
-    } else if (process.env.AI_ENGINE === "CLAUDE") {
-      const { generateReportData } = require("./src/services/claude");
-      reportData = await generateReportData(prompt);
-    } else if (process.env.AI_ENGINE === "COHERE") {
-      const { generateReportData } = require("./src/services/cohere");
-      reportData = await generateReportData(prompt);
-    } else {
-      console.error("No AI engine configurated. Abort");
+    const aiEngine = process.env.AI_ENGINE;
+    if (!aiEngine || aiEngine !== "COHERE") {
+      console.error(
+        `No supported AI engine configured (AI_ENGINE="${aiEngine ?? "unset"}"). Only COHERE is supported. Abort`,
+      );
       process.exit(1);
     }
+    const { generateReportData } = require("./src/services/cohere");
+    reportData = await generateReportData(prompt);
   } catch (error) {
-    const engine = process.env.AI_ENGINE || "UNKNOWN";
     const raw =
       error?.rawResponse ??
       error?.rawJsonText ??
@@ -92,7 +87,7 @@ async function main(notifyOnly = false) {
     if (raw) {
       const debugPath = path.join(
         __dirname,
-        `app-data/llm_raw_response_${String(engine).toLowerCase()}.txt`,
+        `app-data/llm_raw_response_cohere.txt`,
       );
       try {
         const payload =
@@ -105,7 +100,7 @@ async function main(notifyOnly = false) {
       typeof raw === "string" ? raw.slice(0, 500) : JSON.stringify(raw).slice(0, 500);
     if (snippet) console.error(`   Raw response snippet: ${snippet}`);
     throw new Error(
-      `Failed to obtain/parse report JSON from ${engine}: ${error?.message || error}`,
+      `Failed to obtain/parse report JSON from Cohere: ${error?.message || error}`,
     );
   }
 
