@@ -9,7 +9,7 @@
 
 ## 1. Objective
 
-Prevent the leakage of sensitive or proprietary information from Microsoft Teams messages to external Large Language Models (Gemini, Claude). The sanitization layer must act as a filtering gate between the Teams scraper and the LLM API, redacting PII, secrets, credentials, and project-sensitive keywords while preserving the contextual utility of the text for report generation.
+Prevent the leakage of sensitive or proprietary information from Microsoft Teams messages to external Large Language Models. The sanitization layer must act as a filtering gate between the Teams scraper and the LLM API, redacting PII, secrets, credentials, and project-sensitive keywords while preserving the contextual utility of the text for report generation.
 
 ---
 

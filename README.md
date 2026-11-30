@@ -1,6 +1,6 @@
 # AI Report Generator
 
-An automated system that scrapes messages from Microsoft Teams, processes them with AI (Claude, Gemini, or Cohere), generates HTML reports, and sends them via email.
+An automated system that scrapes messages from Microsoft Teams, processes them with AI (Cohere), generates HTML reports, and sends them via email.
 
 ## Project Structure
 
@@ -21,7 +21,7 @@ ai-report/
 ## Features
 
 - **Microsoft Teams Integration**: Automatically logs into Teams (saves session for future runs) and scrapes messages from specified groups
-- **AI Processing**: Sends scraped messages to Claude AI, Gemini AI, or the Cohere API for report generation
+- **AI Processing**: Sends scraped messages to the Cohere API for report generation
 - **Report Generation**: Creates professional HTML reports with organization branding
 - **Email Delivery**: Sends generated reports via Zimbra Classic webmail using Playwright
 - **Persistent Sessions**: Maintains login sessions to avoid repeated authentication
@@ -36,23 +36,13 @@ ai-report/
 2. **Extract Date**: Derive report date from `app-data/messages.json` and build the email/report title using week/sprint config
 3. **Sanitize Data**: Redact sensitive information (PII, secrets, credentials, keywords) from scraped messages; writes audit report to `app-data/sanitization-report.json`
 4. **Build Prompt**: Create a JSON-schema request prompt (no CSS/HTML) from `prompt.txt`, env-driven HR config, and sanitized log
-5. **AI Generation**: Generate structured report JSON via the configured engine (Claude, Gemini, or Cohere); every engine exports `generateReportData(prompt) → Object`
+5. **AI Generation**: Generate structured report JSON via the configured engine (Cohere); every engine exports `generateReportData(prompt) → Object`
 6. **Render + Validate HTML**: Render branded HTML locally from `brand.css` + `artifact-template.html`; `index.js` aborts if output is not a valid HTML document
 7. **Email Report**: Send the HTML report through Zimbra Classic webmail via Playwright using `.zimbra-session/`
 
-## AI Engines
-
-Set `AI_ENGINE` in `.env` to pick the engine. All three consume the same sanitized prompt and return structured report JSON via `generateReportData(prompt) → Object`. HTML is then rendered locally by `src/templates/render-report.js`; `index.js` aborts if the rendered output is not a valid HTML document.
-
-| `AI_ENGINE` | Service | Interface | Requires |
-|--------------|---------|-----------|----------|
-| `CLAUDE` (default) | `src/services/claude.js` | Browser (Playwright) | Manual login on first run |
-| `GEMINI` | `src/services/gemini.js` | Browser (Playwright + stealth) | Manual login on first run |
-| `COHERE` | `src/services/cohere.js` | REST API (Axios) | `COHERE_API_KEY` |
-
 ### Cohere
 
-Cohere is the only engine that uses a direct API call rather than browser automation, so it needs no login, no manual CAPTCHA handling, and no Playwright window — which makes it the most reliable option for unattended/cron runs.
+Cohere is the only AI engine supported by this project. It uses a direct REST API call rather than browser automation, so it needs no login, no manual CAPTCHA handling, and no Playwright window — which makes it the most reliable option for unattended/cron runs.
 
 - Get a key at [dashboard.cohere.com](https://dashboard.cohere.com); a trial key is created automatically with the account.
 - Set `COHERE_API_KEY` (and optionally `COHERE_MODEL`, default `command-a-03-2025`).
@@ -164,7 +154,7 @@ This enables manual review and continuous improvement of detection rules.
     ```env
     MS_TEAM_GROUP_NAME=Your Team Group Name
     ADDITIONAL_MS_TEAM_GROUP_NAME=Additional Team Group Name (optional)
-    AI_ENGINE=CLAUDE, GEMINI, or COHERE
+    AI_ENGINE=COHERE
     # Data Sanitization
     SANITIZATION_MODE=balanced
     SENSITIVE_KEYWORDS=Project Titan,Acme Client
@@ -288,7 +278,7 @@ The application will:
 | `ENV_FILE` | Path to a custom `.env` file to load instead of the default `.env`. Can be relative (resolved against `run.sh`/`index.js` directory) or absolute. | No |
 | `MS_TEAM_GROUP_NAME` | Primary Microsoft Teams group to scrape | Yes |
 | `ADDITIONAL_MS_TEAM_GROUP_NAME` | Additional Teams group to scrape (optional) | No |
-| `AI_ENGINE` | AI engine to use: `CLAUDE`, `GEMINI`, or `COHERE` | Yes |
+| `AI_ENGINE` | AI engine to use: `COHERE` | Yes |
 | `COHERE_API_KEY` | Cohere API key, required when `AI_ENGINE=COHERE` (trial key: 1,000 calls/month, 20 req/min) | Only for `COHERE` |
 | `COHERE_MODEL` | Cohere model name (default: `command-a-03-2025`) | No |
 | `MAX_CHAT_SCROLL_UP` | Maximum scroll ups to load messages (default: 5) | No |
@@ -340,10 +330,10 @@ The application will:
 - Injects dynamic values: company name, author, HR config (from `.env`)
 - Creates a JSON-schema request prompt (no CSS/HTML) for AI report generation
 
-### AI Processing (`claude.js`/`gemini.js`/`cohere.js`)
-- Claude and Gemini launch persistent browser contexts for the AI platforms
-- Submits prompts and waits for response completion
-- Every engine exports `generateReportData(prompt) → Object` returning structured report JSON
+### AI Processing (`src/services/cohere.js`)
+- Cohere posts to the v2 Chat REST API via Axios with a system prompt that demands raw JSON only
+- `generateReportData(prompt)` returns structured report JSON
+- Retries transient failures (408, 425, 429, 422 `NO_VALID_RESPONSE_GENERATED`, 5xx) with exponential backoff
 - HTML is rendered locally afterward by `src/templates/render-report.js`
 
 ### Cohere Service (`src/services/cohere.js`)
@@ -373,7 +363,6 @@ Available test files:
 
 Integration tests (require live credentials/API keys; not run by `npm test`):
 - `node src/tests/cohere-test.js` — Cohere `generateReportData()` (requires `COHERE_API_KEY`, makes two billable API calls)
-- `RUN_GEMINI_INTEGRATION=1 node src/tests/test-gemini.js` — Gemini live test (skipped unless the flag is set)
 - `node src/tests/test-mail.js` — Mail send test
 
 ## Notes
@@ -392,7 +381,7 @@ Integration tests (require live credentials/API keys; not run by `npm test`):
 - Screenshots are saved to `app-data/` when certain errors occur (e.g., missing download buttons)
 - Ensure Playwright browsers are installed: `npx playwright install`
 - Review `app-data/sanitization-report.json` to verify redactions and tune allowlists/keywords
-- `AI_ENGINE=COHERE` errors: `COHERE_API_KEY is not set` means the key is missing from `.env`; `429 Too Many Requests` means the trial limits (1,000 calls/month, 20 requests/min) were hit — check the [Cohere dashboard](https://dashboard.cohere.com) usage or switch to another engine
+- `AI_ENGINE=COHERE` errors: `COHERE_API_KEY is not set` means the key is missing from `.env`; `429 Too Many Requests` means the trial limits (1,000 calls/month, 20 requests/min) were hit — check the [Cohere dashboard](https://dashboard.cohere.com) usage
 
 ## License
 

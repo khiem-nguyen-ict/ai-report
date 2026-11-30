@@ -3,7 +3,7 @@
  *  1. Scrape today's messages from MS Teams  (ms-team.js)
  *  2. Extract the last date from app-data/messages.json
  *  3. Build prompt — fixed organization branding + dynamic categories
- *  4. Send to Claude, wait for generation, download the HTML artifact  (claude.js)
+ *  4. Send to Cohere for AI report generation
  */
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../../.env") });
