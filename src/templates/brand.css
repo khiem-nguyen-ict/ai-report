@@ -47,16 +47,10 @@
         letter-spacing: 0.5px;
       }
 
-      /* ── Header meta grid ── */
-      .header-meta-grid {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        column-gap: 16px;
-        row-gap: 6px;
+      /* ── Header meta table ── */
+      .header-meta-table {
         width: 100%;
-      }
-      .header-meta-row {
-        display: contents;
+        border-collapse: collapse;
       }
       .header-meta-label {
         color: rgba(255, 255, 255, 0.8);
