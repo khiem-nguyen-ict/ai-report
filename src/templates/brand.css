@@ -1,7 +1,6 @@
       :root {
         --company-branding-color: #279dd8;
         --highlight-color: #ffcc16;
-        --tma-bg: #eef9ff;
         --tma-card: #eef9ff;
         --tma-text: #1a1a2e;
         --tma-muted: #555555;
@@ -25,21 +24,16 @@
         line-height: 1.6;
       }
 
-      /* ── Header / banner ── */
+      /* ── Header / banner ──
+         NOTE: Outlook (Word engine) ignores var()/flex/gap, so the header uses
+         literal colors (no var()) and class-based styling. This renders in
+         Outlook, webmail, and Apple Mail. */
       .report-header {
-        background: var(--company-branding-color);
-        color: #fff;
+        background: #279dd8;
+        color: #ffffff;
         padding: 24px 32px 20px;
-        display: flex;
-        align-items: center;
-        gap: 20px;
-        border-bottom: 4px solid var(--highlight-color);
+        border-bottom: 4px solid #ffcc16;
         text-align: left;
-      }
-      .report-header .title-block h1 {
-        font-size: 22px;
-        font-weight: 700;
-        margin-bottom: 2px;
       }
       .report-header .title-block p {
         font-size: 14px;
@@ -47,20 +41,19 @@
         letter-spacing: 0.5px;
       }
 
-      /* ── Header meta table ── */
-      .header-meta-table {
-        width: 100%;
-        border-collapse: collapse;
+      /* ── Header meta (div-based, Outlook-safe) ── */
+      .header-meta-row {
+        padding: 3px 0;
       }
       .header-meta-label {
-        color: rgba(255, 255, 255, 0.8);
+        color: #d6ecfa;
         font-size: 12.5px;
         font-weight: 600;
         letter-spacing: 0.4px;
         text-transform: uppercase;
       }
       .header-meta-value {
-        color: #fff;
+        color: #ffffff;
         font-size: 14px;
         font-weight: 700;
         text-align: left;
@@ -69,7 +62,7 @@
         margin-top: 12px;
         font-size: 13px;
         letter-spacing: 0.3px;
-        opacity: 0.85;
+        color: #eaf4fc;
       }
 
       /* ── Layout wrapper ── */
@@ -191,10 +184,16 @@
       /* ── HR Table ── */
       .hr-table {
         width: 100%;
+        table-layout: fixed;
         border-collapse: collapse;
         font-size: 15px;
         border-color: transparent;
       }
+      .hr-table thead th:nth-child(1) { width: 8%; }  /* No. */
+      .hr-table thead th:nth-child(2) { width: 28%; } /* Name */
+      .hr-table thead th:nth-child(3) { width: 28%; } /* Role */
+      .hr-table thead th:nth-child(4) { width: 16%; } /* Billable */
+      .hr-table thead th:nth-child(5) { width: 20%; } /* Effort */
       .hr-table thead tr {
         background: var(--company-branding-color);
         color: #fff;
