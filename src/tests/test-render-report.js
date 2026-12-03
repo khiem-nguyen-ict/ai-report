@@ -210,7 +210,7 @@ test("renderReportHtml renders Client meta row right after Company", () => {
 test("renderReportHtml falls back to a dash when client is empty", () => {
   const html = renderReportHtml(sample, { ...meta, client: "  " });
   assert.ok(html.includes(">Client<"));
-  assert.ok(html.includes(">-<"));
+  assert.ok(html.includes("&nbsp;-"));
 });
 
 test("renderReportHtml escapes untrusted content (XSS)", () => {

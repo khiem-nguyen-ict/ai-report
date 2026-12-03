@@ -4,6 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Prevent Outlook / Apple Mail dark-mode color inversion -->
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light">
   <title>{{EMAIL_SUBJECT}}</title>
   <style>
     /* PASTE THE FULL CSS ABOVE HERE — DO NOT MODIFY */
@@ -15,26 +18,22 @@
   <!-- HEADER -->
   <div class="report-header">
     <div class="title-block">
-      <table class="header-meta-table" cellpadding="0" cellspacing="0" border="0" style="width:100%;border:none;border-collapse:collapse;">
-        <tbody>
-          <tr>
-            <td class="header-meta-label" style="border:none;padding:3px 16px 3px 0;">Company</td>
-            <td class="header-meta-value" style="border:none;padding:3px 0;">{{COMPANY}}</td>
-          </tr>
-          <tr>
-            <td class="header-meta-label" style="border:none;padding:3px 16px 3px 0;">Client</td>
-            <td class="header-meta-value" style="border:none;padding:3px 0;">{{CLIENT}}</td>
-          </tr>
-          <tr>
-            <td class="header-meta-label" style="border:none;padding:3px 16px 3px 0;">Project</td>
-            <td class="header-meta-value" style="border:none;padding:3px 0;">{{REPORT_TITLE}}</td>
-          </tr>
-          <tr>
-            <td class="header-meta-label" style="border:none;padding:3px 16px 3px 0;">Date</td>
-            <td class="header-meta-value" style="border:none;padding:3px 0;">{{REPORT_DATE}}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="header-meta-row">
+        <span class="header-meta-label">Company</span>
+        <span class="header-meta-value">&nbsp;{{COMPANY}}</span>
+      </div>
+      <div class="header-meta-row">
+        <span class="header-meta-label">Client</span>
+        <span class="header-meta-value">&nbsp;{{CLIENT}}</span>
+      </div>
+      <div class="header-meta-row">
+        <span class="header-meta-label">Project</span>
+        <span class="header-meta-value">&nbsp;{{REPORT_TITLE}}</span>
+      </div>
+      <div class="header-meta-row">
+        <span class="header-meta-label">Date</span>
+        <span class="header-meta-value">&nbsp;{{REPORT_DATE}}</span>
+      </div>
       <p class="report-subtitle">{{EMAIL_SUBJECT}}</p>
     </div>
   </div>
