@@ -89,7 +89,7 @@ ai-report/
 Copy from `.env.sample`. Important variables:
 
 - **Teams/scraping:** `MS_TEAM_GROUP_NAME`, `ADDITIONAL_MS_TEAM_GROUP_NAME`, `MAX_CHAT_SCROLL_UP`, `REMINDER_MESSAGES` (JSON array string).
-- **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` expected by utils), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
+- **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` expected by utils), `PROJECT_END_DATE` (optional end date for the report header "Project Period"), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
 - **AI engine:** `AI_ENGINE=COHERE`.
   - Cohere: `COHERE_API_KEY` (required), optional `COHERE_MODEL` (default `command-a-03-2025`).
 - **Email/Zimbra:** `ZIMBRA_URL`, `EMAIL_USER`, `EMAIL_PASS`, `TO_RECIPIENTS`, `CC_RECIPIENTS`.
