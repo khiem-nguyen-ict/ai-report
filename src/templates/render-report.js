@@ -13,6 +13,16 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+function formatDisplayDate(input) {
+  if (!input) return "";
+  const d = new Date(input);
+  if (isNaN(d.getTime())) return String(input);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}/${mm}/${dd}`;
+}
+
 function normalizeStatus(value) {
   const allowed = new Set(["Green", "Yellow", "Orange", "Red"]);
   const raw = String(value || "").trim();
@@ -189,6 +199,10 @@ function renderReportHtml(reportData, meta = {}) {
   const author = String(meta.author ?? process.env.FROM_NAME ?? "Khiem Nguyen");
   const reportDate = String(meta.reportDate ?? "");
 
+  const projectStart = formatDisplayDate(process.env.PROJECT_START_DATE ?? reportDate);
+  const projectEnd = formatDisplayDate(process.env.PROJECT_END_DATE ?? "N/A");
+  const projectPeriod = `${projectStart} - ${projectEnd}`;
+
   // Inject brand CSS first (function replacer: CSS may contain `$` sequences).
   html = html.replace(/<style>[\s\S]*?<\/style>/, () => `<style>\n${css}\n  </style>`);
 
@@ -202,6 +216,7 @@ function renderReportHtml(reportData, meta = {}) {
     CLIENT: escapeHtml(client),
     AUTHOR: escapeHtml(author),
     REPORT_DATE: escapeHtml(reportDate),
+    PROJECT_PERIOD: escapeHtml(projectPeriod),
     TASK_PROGRESS: renderTaskProgress(normalized.taskGroups),
     SUMMARY_BLOCK: renderSummary(normalized),
     HR_ROWS: renderHumanResources(normalized.humanResources),

@@ -159,6 +159,9 @@ This enables manual review and continuous improvement of detection rules.
     SANITIZATION_MODE=balanced
     SENSITIVE_KEYWORDS=Project Titan,Acme Client
     SANITIZATION_ALLOWLIST=support@tmasolutions.com
+    # Project period (shown in report header)
+    PROJECT_START_DATE=2026/01/01
+    PROJECT_END_DATE=2026/12/31
     # Human Resources configuration
     HR_FIXED_PEOPLE=Name:Role:MaxEffort:Billable,Name:Role:MaxEffort:Billable
     HR_CONDITIONAL_PEOPLE=Name:Role:MaxEffort[:Billable],Name:Role:MaxEffort[:Billable]
@@ -293,6 +296,7 @@ The application will:
 | `CLIENT` | Client name used in report branding | No |
 | `PROJECT` | Project name used in report title | No |
 | `PROJECT_START_DATE` | Project start date (`yyyy/mm/dd`) for sprint/week calc | No |
+| `PROJECT_END_DATE` | Project end date (`yyyy/mm/dd`) used for the report header "Project Period" (defaults to report date when unset) | No |
 | `START_SPRINT` | Starting sprint number | No |
 | `START_WEEK` | Starting week number | No |
 | `NUMBER_OF_WEEKS_PER_SPRINT` | Weeks per sprint | No |
