@@ -199,9 +199,9 @@ test("renderReportHtml renders badge, task, effort bar and footer", () => {
 
 test("renderReportHtml renders Client meta row right after Company", () => {
   const html = renderReportHtml(sample, meta);
-  const companyIdx = html.indexOf(">Company<");
-  const clientIdx = html.indexOf(">Client<");
-  const projectIdx = html.indexOf(">Project<");
+  const companyIdx = html.indexOf(">Company:<");
+  const clientIdx = html.indexOf(">Client:<");
+  const projectIdx = html.indexOf(">Project:<");
   assert.ok(companyIdx !== -1 && clientIdx !== -1 && projectIdx !== -1);
   assert.ok(companyIdx < clientIdx, "Client must come after Company");
   assert.ok(clientIdx < projectIdx, "Client must come before Project");
@@ -209,7 +209,7 @@ test("renderReportHtml renders Client meta row right after Company", () => {
 
 test("renderReportHtml falls back to a dash when client is empty", () => {
   const html = renderReportHtml(sample, { ...meta, client: "  " });
-  assert.ok(html.includes(">Client<"));
+  assert.ok(html.includes(">Client:<"));
   assert.ok(html.includes("&nbsp;-"));
 });
 
