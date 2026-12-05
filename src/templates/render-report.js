@@ -208,8 +208,8 @@ function renderReportHtml(reportData, meta = {}) {
   let weekNo = "Err";
   try {
     const r = getCurrentWeekAndSprint(reportDate ? new Date(reportDate) : new Date());
-    sprintNo = r.sprint;
-    weekNo = r.week;
+    sprintNo = "#" + r.sprint;
+    weekNo = "#" + r.week;
   } catch (err) {
     console.warn("⚠️  Could not calculate sprint/week:", err.message);
   }
