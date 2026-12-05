@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const { getCurrentWeekAndSprint } = require("../utils");
 
 const ARTIFACT_TEMPLATE_PATH = path.join(__dirname, "artifact-template.html");
 const BRAND_CSS_PATH = path.join(__dirname, "brand.css");
@@ -203,6 +204,16 @@ function renderReportHtml(reportData, meta = {}) {
   const projectEnd = formatDisplayDate(process.env.PROJECT_END_DATE ?? "N/A");
   const projectPeriod = `${projectStart} - ${projectEnd}`;
 
+  let sprintNo = "Err";
+  let weekNo = "Err";
+  try {
+    const r = getCurrentWeekAndSprint(reportDate ? new Date(reportDate) : new Date());
+    sprintNo = r.sprint;
+    weekNo = r.week;
+  } catch (err) {
+    console.warn("⚠️  Could not calculate sprint/week:", err.message);
+  }
+
   // Inject brand CSS first (function replacer: CSS may contain `$` sequences).
   html = html.replace(/<style>[\s\S]*?<\/style>/, () => `<style>\n${css}\n  </style>`);
 
@@ -217,6 +228,8 @@ function renderReportHtml(reportData, meta = {}) {
     AUTHOR: escapeHtml(author),
     REPORT_DATE: escapeHtml(reportDate),
     PROJECT_PERIOD: escapeHtml(projectPeriod),
+    SPRINT_NO: escapeHtml(sprintNo),
+    WEEK_NO: escapeHtml(weekNo),
     TASK_PROGRESS: renderTaskProgress(normalized.taskGroups),
     SUMMARY_BLOCK: renderSummary(normalized),
     HR_ROWS: renderHumanResources(normalized.humanResources),
