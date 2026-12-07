@@ -26,7 +26,7 @@ ai-report/
 - **Email Delivery**: Sends generated reports via Zimbra Classic webmail using Playwright
 - **Persistent Sessions**: Maintains login sessions to avoid repeated authentication
 - **Configurable**: Easily switch between AI engines via environment variables
-- **Customizable Reminders**: Configurable random reminder messages for MS Teams notify mode
+- **Cohere-Generated Reminders**: AI-generated PM-style reminders for MS Teams notify mode
 - **KakaoTalk Automation**: Optional KakaoTalk group message sending via `cliclick` (macOS only)
 - **Data Sanitization**: Redacts sensitive information before sending data to LLM APIs, including PII, secrets, credentials, account information, and project-sensitive keywords
 
@@ -165,8 +165,6 @@ This enables manual review and continuous improvement of detection rules.
     # Human Resources configuration
     HR_FIXED_PEOPLE=Name:Role:MaxEffort:Billable,Name:Role:MaxEffort:Billable
     HR_CONDITIONAL_PEOPLE=Name:Role:MaxEffort[:Billable],Name:Role:MaxEffort[:Billable]
-    # Reminder messages (JSON array)
-    REMINDER_MESSAGES=["Message 1","Message 2",...]
     # Cohere (only when AI_ENGINE=COHERE)
     COHERE_API_KEY=your-cohere-trial-key
     COHERE_MODEL=command-a-03-2025
@@ -198,7 +196,7 @@ This script:
 - Runs `index.js`
 - Launches the KakaoTalk automation script (`src/services/kakao-talk.sh`)
 
-Notify-only mode (send a random reminder to MS Teams without generating a report):
+Notify-only mode (send a Cohere-generated PM reminder to MS Teams without generating a report):
 ```bash
 ./run.sh --notify
 ```
@@ -302,7 +300,6 @@ The application will:
 | `NUMBER_OF_WEEKS_PER_SPRINT` | Weeks per sprint | No |
 | `HR_FIXED_PEOPLE` | Fixed HR people, format: `Name:Role:MaxEffort:Billable` (comma-separated, Billable = Yes or No) | No |
 | `HR_CONDITIONAL_PEOPLE` | Conditional HR people, format: `Name:Role:MaxEffort[:Billable]` (comma-separated, Billable = Yes or No, optional) | No |
-| `REMINDER_MESSAGES` | JSON array of random reminder messages for MS Teams notify mode | No |
 | `SANITIZATION_MODE` | Sanitization strictness: `strict`, `balanced`, `lenient`, or `audit` (default: `balanced`) | No |
 | `SENSITIVE_KEYWORDS` | Comma-separated project-sensitive keywords to redact | No |
 | `SANITIZATION_ALLOWLIST` | Comma-separated strings to never redact | No |

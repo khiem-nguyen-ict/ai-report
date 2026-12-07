@@ -190,4 +190,109 @@ async function generateReportData(prompt, options = {}) {
   throw err;
 }
 
-module.exports = { generateReportData };
+/**
+ * Generate a brief, friendly PM-style reminder message for the team to submit daily updates.
+ * Returns plain text (not JSON). Reuses Cohere retry/error infrastructure.
+ *
+ * @param {object} [options]
+ * @param {string} [options.model] Model name (default: command-a-03-2025).
+ * @param {number} [options.temperature] Temperature for generation (default: 0.5).
+ * @param {number} [options.maxTokens] Max tokens (default: 200).
+ * @param {string} [options.systemPrompt] Override the default system prompt.
+ * @param {number} [options.maxRetries] Attempts after the first one (default: 3).
+ * @param {number} [options.retryBaseDelayMs] Exponential backoff base (default: 4000).
+ * @returns {Promise<string>} Trimmed reminder message text.
+ */
+async function generateReminderMessage(options = {}) {
+  const {
+    model = process.env.COHERE_MODEL || DEFAULT_MODEL,
+    temperature = 0.5,
+    maxTokens = 200,
+    systemPrompt = REMINDER_SYSTEM_PROMPT,
+    maxRetries = DEFAULT_MAX_RETRIES,
+    retryBaseDelayMs = DEFAULT_RETRY_BASE_DELAY_MS,
+  } = options;
+
+  const payload = {
+    model,
+    messages: [
+      ...(systemPrompt ? [{ role: "system", content: systemPrompt }] : []),
+      { role: "user", content: "Write the reminder now." },
+    ],
+    temperature,
+    max_tokens: maxTokens,
+  };
+
+  const config = {
+    timeout: REQUEST_TIMEOUT_MS,
+    headers: {
+      Authorization: `Bearer ${getApiKey()}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+  };
+
+  const attempts = Math.max(0, maxRetries) + 1;
+  let lastError;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    if (attempt > 1) {
+      const delay = retryBaseDelayMs * 2 ** (attempt - 2);
+      const wait = delay + Math.floor(Math.random() * 1000);
+      console.warn(
+        `⚠️  Reminder attempt ${attempt}/${attempts} in ${Math.round(wait / 1000)}s…`,
+      );
+      await sleep(wait);
+    }
+
+    console.log(
+      `🧠 Asking Cohere (${model}) for reminder message… [attempt ${attempt}/${attempts}]`,
+    );
+
+    try {
+      const { data } = await axios.post(COHERE_API_URL, payload, config);
+
+      const text =
+        data?.message?.content?.map((part) => part?.text || "").join("") ?? "";
+
+      if (!text) {
+        const error = new Error(
+          `❌ Cohere returned an empty response: ${JSON.stringify(data)}`,
+        );
+        error.response = { status: 502, data };
+        throw error;
+      }
+
+      const reminderText = text.trim();
+      console.log(
+        `✅ Received ${reminderText.length} characters of reminder from Cohere.`,
+      );
+      return reminderText;
+    } catch (error) {
+      lastError = error;
+      const retryable = error.isRetryable === true || isRetryableError(error);
+      const message = describeCohereError(error);
+
+      if (!retryable || attempt === attempts) {
+        console.error(`❌ Cohere reminder request failed — ${message}`);
+      } else {
+        console.warn(`⚠️  ${message}`);
+      }
+
+      if (!retryable) break;
+    }
+  }
+
+  const err = new Error(describeCohereError(lastError));
+  err.cause = lastError;
+  err.rawResponse = lastError?.rawJsonText || lastError?.response?.data;
+  throw err;
+}
+
+const REMINDER_SYSTEM_PROMPT = [
+  "You are a project manager writing a brief, friendly reminder to the team to submit daily updates.",
+  "Keep it under 280 characters, conversational, no formatting, no markdown.",
+  "Be warm and human — like a quick Slack/Teams nudge.",
+].join(" ");
+
+module.exports = { generateReportData, generateReminderMessage };

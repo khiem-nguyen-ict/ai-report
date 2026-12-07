@@ -39,7 +39,7 @@ Guidance for coding agents working in this repository.
 6. **Render + validate HTML:** `src/templates/render-report.js` normalizes the JSON and renders the branded HTML locally from `brand.css` + `artifact-template.html` (all content HTML-escaped) to `app-data/report_YYYY-MM-DD.html`; `index.js` aborts if the output is not a valid HTML document.
 7. **Send mail:** `src/services/send-mail.js` sends report through Zimbra webmail via Playwright using session dir `.zimbra-session/`.
 
-**Notify-only mode:** `node index.js --notify` (or `./run.sh --notify`) only sends a random Teams reminder from `REMINDER_MESSAGES` and skips report generation/mail/KakaoTalk steps.
+**Notify-only mode:** `node index.js --notify` (or `./run.sh --notify`) only sends a Cohere-generated PM reminder to Teams and skips report generation/mail/KakaoTalk steps.
 
 ---
 
@@ -88,7 +88,7 @@ ai-report/
 
 Copy from `.env.sample`. Important variables:
 
-- **Teams/scraping:** `MS_TEAM_GROUP_NAME`, `ADDITIONAL_MS_TEAM_GROUP_NAME`, `MAX_CHAT_SCROLL_UP`, `REMINDER_MESSAGES` (JSON array string).
+- **Teams/scraping:** `MS_TEAM_GROUP_NAME`, `ADDITIONAL_MS_TEAM_GROUP_NAME`, `MAX_CHAT_SCROLL_UP`.
 - **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` expected by utils), `PROJECT_END_DATE` (optional end date for the report header "Project Period"), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
 - **AI engine:** `AI_ENGINE=COHERE`.
   - Cohere: `COHERE_API_KEY` (required), optional `COHERE_MODEL` (default `command-a-03-2025`).
