@@ -18,14 +18,6 @@ function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-const messages = JSON.parse(process.env.REMINDER_MESSAGES || '[]');
-
-function randomMessage() {
-  if (!messages.length) {
-    throw new Error("❌ REMINDER_MESSAGES is empty or not configured in .env");
-  }
-  return messages[Math.floor(Math.random() * messages.length)];
-}
 
 /** Chat button on the rail (Teams work + personal, UI changes data-tid depending on version). */
 function chatNavLocator(page) {
@@ -533,12 +525,16 @@ function filterMessagesByDate(messages, targetDayStart) {
 }
 
 /**
- * Send reminder message to the group chat to remind the team with a random message.
+ * Send reminder message to the group chat to remind the team with a Cohere-generated message.
  */
 async function sendReminder() {
-  if (!messages.length) {
-    console.error("❌ No reminder messages configured. Set REMINDER_MESSAGES in .env");
-    process.exit(1);
+  let message;
+  try {
+    const { generateReminderMessage } = require("./cohere");
+    message = await generateReminderMessage();
+  } catch (error) {
+    console.warn(`⚠️  Cohere reminder generation failed: ${error.message}. Using fallback.`);
+    message = "👋 Daily update reminder — please share your progress!";
   }
 
   const { context, page } = await openMSTeamWebBrowser();
@@ -547,8 +543,7 @@ async function sendReminder() {
   await openGroupChat(page, MS_TEAM_GROUP_NAME);
   await page.waitForTimeout(3000);
 
-  // Send a random reminder message
-  const message = randomMessage();
+  // Send the reminder message
   await page.keyboard.type(message, { delay: 100 });
   await page.keyboard.press("Enter");
   console.log(`✅ Sent reminder message: "${message}"`);
