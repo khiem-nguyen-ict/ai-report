@@ -181,7 +181,7 @@ test("renderReportHtml produces a complete HTML doc with no leftover placeholder
 
 test("renderReportHtml injects brand CSS and replaces the stub comment", () => {
   const html = renderReportHtml(sample, meta);
-  assert.ok(html.includes("--company-branding-color"));
+  assert.ok(html.includes("#279dd8"));
   assert.ok(!html.includes("PASTE THE FULL CSS"));
 });
 
