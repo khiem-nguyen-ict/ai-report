@@ -24,6 +24,7 @@ body {
   border-bottom: 4px solid #ffcc16;
   text-align: left;
 }
+
 .report-header .title-block p {
   font-size: 14px;
   opacity: 0.75;
@@ -34,6 +35,7 @@ body {
 .header-meta-row {
   padding: 3px 0;
 }
+
 .header-meta-label {
   color: #d6ecfa;
   font-size: 12.5px;
@@ -41,17 +43,12 @@ body {
   letter-spacing: 0.4px;
   text-transform: uppercase;
 }
+
 .header-meta-value {
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
   text-align: left;
-}
-.report-subtitle {
-  margin-top: 12px;
-  font-size: 13px;
-  letter-spacing: 0.3px;
-  color: #eaf4fc;
 }
 
 /* ── Layout wrapper ── */
@@ -72,6 +69,7 @@ body {
   overflow: hidden;
   box-shadow: 0 2px 6px rgba(27, 55, 100, 0.07);
 }
+
 .section-title {
   background: #279dd8;
   color: #fff;
@@ -82,6 +80,7 @@ body {
   padding: 10px 18px;
   border-left: 4px solid #ffcc16;
 }
+
 .section-body {
   padding: 18px 20px;
 }
@@ -92,28 +91,36 @@ body {
   list-style: none;
   padding-left: 0;
 }
-.task-list > li {
+
+.task-list>li {
   counter-increment: task-counter;
   padding: 8px 0 8px 8px;
   margin-left: 36px;
   border-bottom: 1px solid #dde3ed;
   position: relative;
-}
-.task-list > li:last-child {
-  border-bottom: none;
-}
-.task-category,
-.task-list > li {
   font-weight: 700;
   color: #279dd8;
   margin-bottom: 6px;
   font-size: 15.5px;
 }
+
+.task-list>li:last-child {
+  border-bottom: none;
+}
+
+.task-category {
+  font-weight: 700;
+  color: #279dd8;
+  margin-bottom: 6px;
+  font-size: 15.5px;
+}
+
 .sub-list {
   padding-left: 16px;
   margin-top: 4px;
   list-style-type: square;
 }
+
 .sub-list li {
   position: relative;
   margin-bottom: 6px;
@@ -128,6 +135,7 @@ body {
   align-items: center;
   margin-bottom: 12px;
 }
+
 .status-label {
   font-weight: 700;
   color: #279dd8;
@@ -136,6 +144,7 @@ body {
   vertical-align: middle;
   padding-right: 10px;
 }
+
 .badge {
   display: inline-block;
   padding: 3px 14px;
@@ -146,15 +155,19 @@ body {
   text-transform: uppercase;
   color: #fff;
 }
+
 .badge-green {
   background: #006b3d;
 }
+
 .badge-yellow {
   background: #ff980e;
 }
+
 .badge-orange {
   background: #ff681e;
 }
+
 .badge-red {
   background: #d3212c;
 }
@@ -163,15 +176,18 @@ body {
 .summary-row {
   margin-bottom: 10px;
 }
+
 .summary-row strong {
   color: #279dd8;
   display: inline-block;
   min-width: 90px;
 }
+
 .action-list {
   padding-left: 20px;
   margin-top: 4px;
 }
+
 .action-list li {
   margin-bottom: 4px;
   font-size: 15px;
@@ -185,15 +201,37 @@ body {
   font-size: 15px;
   table-layout: fixed;
 }
-.hr-table thead th:nth-child(1) { width: 8%; }   /* No. */
-.hr-table thead th:nth-child(2) { width: 28%; }  /* Name */
-.hr-table thead th:nth-child(3) { width: 28%; }  /* Role */
-.hr-table thead th:nth-child(4) { width: 16%; }  /* Billable */
-.hr-table thead th:nth-child(5) { width: 20%; }  /* Effort */
+
+.hr-table thead th:nth-child(1) {
+  width: 8%;
+}
+
+/* No. */
+.hr-table thead th:nth-child(2) {
+  width: 28%;
+}
+
+/* Name */
+.hr-table thead th:nth-child(3) {
+  width: 28%;
+}
+
+/* Role */
+.hr-table thead th:nth-child(4) {
+  width: 16%;
+}
+
+/* Billable */
+.hr-table thead th:nth-child(5) {
+  width: 20%;
+}
+
+/* Effort */
 .hr-table thead tr {
   background: #279dd8;
   color: #fff;
 }
+
 .hr-table thead th {
   padding: 10px 14px;
   text-align: left;
@@ -201,26 +239,32 @@ body {
   letter-spacing: 0.3px;
   border-right: 1px solid rgba(255, 255, 255, 0.15);
 }
+
 .hr-table thead th:last-child {
   border-right: none;
 }
+
 .hr-table tbody tr:nth-child(even) {
   background: #eef2f8;
 }
+
 .hr-table tbody tr:hover {
   background: #dde7f5;
 }
+
 .hr-table td {
   padding: 9px 14px;
   border-bottom: 1px solid #dde3ed;
   vertical-align: middle;
 }
+
 .billable-yes {
   color: #2e7d32;
   font-weight: 700;
   font-size: 14px;
   text-transform: uppercase;
 }
+
 .billable-no {
   color: #555555;
   font-size: 14px;
@@ -232,6 +276,7 @@ body {
   display: table;
   width: 100%;
 }
+
 .effort-bar .bar-track {
   display: table-cell;
   width: 100%;
@@ -241,12 +286,14 @@ body {
   overflow: hidden;
   vertical-align: middle;
 }
+
 .effort-bar .bar-fill {
   display: block;
   height: 100%;
   background: #ffcc16;
   border-radius: 4px;
 }
+
 .effort-bar .bar-label {
   display: table-cell;
   font-size: 14px;
@@ -268,6 +315,7 @@ body {
   border-top: 2px solid #279dd8;
   margin-top: 8px;
 }
+
 .report-footer span {
   color: #279dd8;
   font-weight: 700;
