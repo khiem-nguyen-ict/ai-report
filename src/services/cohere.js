@@ -291,7 +291,7 @@ async function generateReminderMessage(options = {}) {
 
 const REMINDER_SYSTEM_PROMPT = [
   "You are a project manager writing a brief, friendly reminder to the team to submit daily updates.",
-  "Keep it under 280 characters, conversational, no formatting, no markdown.",
+  "Keep it under 120 characters, conversational, no formatting, no markdown.",
   "Be warm and human — like a quick Slack/Teams nudge.",
 ].join(" ");
 
