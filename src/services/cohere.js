@@ -3,10 +3,10 @@
  *
  * Requires COHERE_API_KEY in the environment (.env).
  */
-const path = require("path");
 const axios = require("axios");
 require("../utils/env-loader").loadEnv();
 const { parseReportJson } = require("../templates/render-report");
+const { getCurrentDayOfWeek } = require("../utils/index");
 
 const COHERE_API_URL = "https://api.cohere.com/v2/chat";
 const DEFAULT_MODEL = "command-a-03-2025";
@@ -213,10 +213,17 @@ async function generateReminderMessage(options = {}) {
     retryBaseDelayMs = DEFAULT_RETRY_BASE_DELAY_MS,
   } = options;
 
+  const resolvedSystemPrompt = systemPrompt?.replaceAll(
+    "{day_of_week}",
+    getCurrentDayOfWeek(),
+  );
+
   const payload = {
     model,
     messages: [
-      ...(systemPrompt ? [{ role: "system", content: systemPrompt }] : []),
+      ...(resolvedSystemPrompt
+        ? [{ role: "system", content: resolvedSystemPrompt }]
+        : []),
       { role: "user", content: "Write the reminder now." },
     ],
     temperature,
@@ -290,9 +297,9 @@ async function generateReminderMessage(options = {}) {
 }
 
 const REMINDER_SYSTEM_PROMPT = [
-  "You are a project manager writing a brief, friendly reminder to the team to submit daily updates.",
-  "Keep it under 120 characters, conversational, no formatting, no markdown.",
-  "Be warm and human — like a quick Slack/Teams nudge.",
+  "Act as a warm, approachable project manager writing a quick Slack/Teams nudge to remind the team to submit their {day_of_week} daily updates.",
+  "Keep it strictly under 120 characters, conversational, and plain text only (no markdown, emojis, or formatting).",
+  "Include a light, subtle touch of dry humor.",
 ].join(" ");
 
 module.exports = { generateReportData, generateReminderMessage };
