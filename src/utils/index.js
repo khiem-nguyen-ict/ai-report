@@ -99,6 +99,11 @@ function getCurrentWeekAndSprint(inputDate = new Date()) {
   return { week, sprint };
 }
 
+/** Current local weekday name, e.g. "Thursday". */
+function getCurrentDayOfWeek() {
+  return new Date().toLocaleDateString("en-US", { weekday: "long" });
+}
+
 function getReportTitle(date = new Date()) {
   const r = getCurrentWeekAndSprint(date);
   return `[${process.env.COMPANY}][${process.env.CLIENT}] ${process.env.PROJECT} - Daily Report on ${date} - Week #${r.week}, Sprint #${r.sprint}`;
@@ -109,4 +114,5 @@ module.exports = {
   extractLastDateFromMessages,
   getCurrentWeekAndSprint,
   getReportTitle,
+  getCurrentDayOfWeek,
 };
