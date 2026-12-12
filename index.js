@@ -68,13 +68,6 @@ async function main(notifyOnly = false) {
   let reportData;
 
   try {
-    const aiEngine = process.env.AI_ENGINE;
-    if (!aiEngine || aiEngine !== "COHERE") {
-      console.error(
-        `No supported AI engine configured (AI_ENGINE="${aiEngine ?? "unset"}"). Only COHERE is supported. Abort`,
-      );
-      process.exit(1);
-    }
     const { generateReportData } = require("./src/services/cohere");
     reportData = await generateReportData(prompt);
   } catch (error) {
