@@ -97,6 +97,36 @@ async function clickPersonalTenantMenuIfShown(page, waitMs = 25_000) {
   return false;
 }
 
+/**
+ * Perform Chromium's "Empty Cache and Hard Reload" via CDP without
+ * clearing cookies or the persistent login profile. This forces Teams
+ * to refetch resources from the server while preserving session state,
+ * recovering from stale HTTP cache / partially desynchronized local
+ * storage state that can leave virtualized message nodes unmounted.
+ *
+ * @param {import("playwright").BrowserContext} context
+ * @param {import("playwright").Page} page
+ */
+async function hardReloadTeams(context, page) {
+  const cdp = await context.newCDPSession(page);
+  try {
+    // Clear Chromium's HTTP disk cache
+    await cdp.send("Network.clearBrowserCache");
+    // Disable HTTP cache for the reload so Teams refetches fresh resources
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+    await page.reload({
+      waitUntil: "domcontentloaded",
+      timeout: TIMEOUT,
+    });
+  } finally {
+    // Restore normal caching and detach the CDP session
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: false }).catch(() => {});
+    await cdp.detach().catch(() => {});
+  }
+  // Let the Teams SPA rehydrate after the reload
+  await page.waitForTimeout(6000);
+}
+
 async function openMSTeamWebBrowser() {
   // Clean up stale browser lock files before launching
   const { cleanupStaleBrowserFiles } = require("../utils/index");
@@ -162,6 +192,18 @@ async function openMSTeamWebBrowser() {
       })
       .catch(() => {});
     throw e;
+  }
+
+  // Optional cache-bypassed hard reload to recover from stale cached state
+  // without invalidating the saved login session (cookies/IndexedDB preserved).
+  // Enabled via FORCE_HARD_RELOAD=true.
+  if (process.env.FORCE_HARD_RELOAD === "true") {
+    console.log(
+      "🧹 FORCE_HARD_RELOAD=true: clearing browser cache and hard reloading Teams...",
+    );
+    await hardReloadTeams(context, page);
+    // Verify the Teams UI shell reloads cleanly before proceeding
+    await waitForTeamsShell(page);
   }
   return { context, page };
 }
@@ -487,9 +529,15 @@ async function scrollThreadAndCollectLastDayMessages(page) {
     }
   };
 
+  // Baseline batch at the bottom of the thread: captures the latest messages
+  // in the current viewport before scrolling up unmounts virtualized nodes.
+  await mergeBatch();
+
   // Scroll to top first to ensure the first message is fully rendered in DOM
   await scrollChatPaneTowardStart(page);
-  await page.waitForTimeout(550);
+  // Increased from 550ms: Teams needs time to mount newly fetched message nodes
+  // after the initial scroll before the first extraction.
+  await page.waitForTimeout(2000);
 
   await mergeBatch();
 

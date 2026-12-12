@@ -88,7 +88,7 @@ ai-report/
 
 Copy from `.env.sample`. Important variables:
 
-- **Teams/scraping:** `MS_TEAM_GROUP_NAME`, `ADDITIONAL_MS_TEAM_GROUP_NAME`, `MAX_CHAT_SCROLL_UP`.
+- **Teams/scraping:** `MS_TEAM_GROUP_NAME`, `ADDITIONAL_MS_TEAM_GROUP_NAME`, `MAX_CHAT_SCROLL_UP`, `FORCE_HARD_RELOAD`.
 - **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` expected by utils), `PROJECT_END_DATE` (optional end date for the report header "Project Period"), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
 - **AI engine:** `AI_ENGINE=COHERE`.
   - Cohere: `COHERE_API_KEY` (required), optional `COHERE_MODEL` (default `command-a-03-2025`).
@@ -160,6 +160,7 @@ Copy from `.env.sample`. Important variables:
 - **Sanitization is a safety gate:** Changes here affect what leaves the machine—preserve redaction behavior, audit reporting, and configurable modes/keywords/allowlists; add/update tests in `src/tests/test-sanitize.js`.
 - **KakaoTalk step is macOS-specific** and runs after Node pipeline in `run.sh` (skipped in notify-only mode).
 - **Generated/sensitive artifacts:** Avoid editing or committing files under `app-data/`, `teams-profile/`, `user-data/`, `.zimbra-session/`, and `.env`.
+- **Intermittent missing Teams messages:** If the virtualized message list drops messages between scrolls, set `FORCE_HARD_RELOAD=true` in `.env`. This runs `hardReloadTeams()` (CDP-based "Empty Cache and Hard Reload": `Network.clearBrowserCache` + `Network.setCacheDisabled`, then `page.reload`) after `waitForTeamsShell()` succeeds, preserving the persistent login session. The initial post-scroll wait was increased from 550ms to 2000ms and a baseline batch is captured at the thread bottom before scrolling up, to guard against unmounted virtualized nodes.
 
 ---
 
