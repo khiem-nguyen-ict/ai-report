@@ -284,6 +284,7 @@ The application will:
 | `COHERE_MODEL` | Cohere model name (default: `command-a-03-2025`) | No |
 | `MAX_CHAT_SCROLL_UP` | Maximum scroll ups to load messages (default: 5) | No |
 | `PLAYWRIGHT_SLOWMO` | Slow down Playwright actions (ms, default: 300) | No |
+| `FORCE_HARD_RELOAD` | Set to `"true"` to clear Chromium's browser cache and perform a cache-bypassed reload of Teams after the shell appears. Preserves the saved login session (cookies/IndexedDB); only clears stale cached resources that can cause intermittent missing messages in the virtualized message list. | No |
 | `ZIMBRA_URL` | Zimbra Classic webmail URL | Yes |
 | `FROM_NAME` | Sender display name | Yes |
 | `EMAIL_USER` | Email username for sending reports | Yes |
@@ -383,6 +384,14 @@ Integration tests (require live credentials/API keys; not run by `npm test`):
 - Ensure Playwright browsers are installed: `npx playwright install`
 - Review `app-data/sanitization-report.json` to verify redactions and tune allowlists/keywords
 - `AI_ENGINE=COHERE` errors: `COHERE_API_KEY is not set` means the key is missing from `.env`; `429 Too Many Requests` means the trial limits (1,000 calls/month, 20 requests/min) were hit — check the [Cohere dashboard](https://dashboard.cohere.com) usage
+
+### Intermittent Missing Messages (Teams Web)
+
+If the Teams scraper intermittently drops messages within a thread (e.g., messages `a`, `b`, `c` exist but only `a` and `c` render), this is typically caused by stale Chromium HTTP cache / partially desynchronized local storage state in the persistent `teams-profile/`, or the virtualized message list being read before newly fetched nodes mount.
+
+**Workaround (one-off or permanent):** Set `FORCE_HARD_RELOAD=true` in `.env`. On the next run, after the Teams shell appears, Chromium's disk cache is cleared and the page is reloaded with cache bypassed via CDP (`Network.clearBrowserCache` + `Network.setCacheDisabled`). The saved login session (cookies/IndexedDB) is preserved — no interactive re-login is required.
+
+If the issue is intermittent and you prefer fast normal runs, leave `FORCE_HARD_RELOAD=false` (default) and enable it only when you observe missing messages.
 
 ## License
 
