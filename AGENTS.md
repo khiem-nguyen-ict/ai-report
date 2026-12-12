@@ -12,7 +12,6 @@ Guidance for coding agents working in this repository.
 | **Notify-only (Teams reminder)** | `./run.sh --notify` or `node index.js --notify` | `index.js` → `src/services/ms-team.js:sendReminder()` |
 | **Run offline tests** | `npm test` | `src/tests/test-sanitize.js`, `test-render-report.js`, `test-prompt-template.js` |
 | **Test Cohere API** | `node src/tests/cohere-test.js` | `src/tests/cohere-test.js` → `src/services/cohere.js` |
-| **Change AI engine** | Edit `.env` | `AI_ENGINE=COHERE` |
 | **Modify report template** | Edit template files | `src/templates/prompt.txt`, `render-report.js`, `brand.css`, `artifact-template.html`, `prompt-template.js` |
 | **Adjust sanitization rules** | Edit `.env` or code | `SANITIZATION_MODE`, `SENSITIVE_KEYWORDS`, `SANITIZATION_ALLOWLIST` in `.env`; `src/utils/sanitize.js` for logic |
 
@@ -35,7 +34,7 @@ Guidance for coding agents working in this repository.
 2. **Date/title:** `src/utils/index.js` derives report date from `messages.json` and builds email/report title using week/sprint config from `.env`.
 3. **Sanitize:** `src/utils/sanitize.js` redacts sensitive data from `messages.txt` and writes audit report to `app-data/sanitization-report.json`.
 4. **Prompt build:** `src/templates/prompt-template.js` combines `prompt.txt` (JSON-schema request, no CSS/HTML), env-driven HR config, and sanitized log.
-5. **AI generation (structured JSON):** `AI_ENGINE` is fixed to `COHERE`. `src/services/cohere.js` exports `generateReportData(prompt) → Object` (parsed report JSON via `parseReportJson`). Cohere uses the REST API, no browser. On parse failure the raw response is saved to `app-data/llm_raw_response_cohere.txt` and the pipeline aborts.
+5. **AI generation (structured JSON):** `src/services/cohere.js` exports `generateReportData(prompt) → Object` (parsed report JSON via `parseReportJson`). Cohere uses the REST API, no browser. On parse failure the raw response is saved to `app-data/llm_raw_response_cohere.txt` and the pipeline aborts.
 6. **Render + validate HTML:** `src/templates/render-report.js` normalizes the JSON and renders the branded HTML locally from `brand.css` + `artifact-template.html` (all content HTML-escaped) to `app-data/report_YYYY-MM-DD.html`; `index.js` aborts if the output is not a valid HTML document.
 7. **Send mail:** `src/services/send-mail.js` sends report through Zimbra webmail via Playwright using session dir `.zimbra-session/`.
 
@@ -90,8 +89,7 @@ Copy from `.env.sample`. Important variables:
 
 - **Teams/scraping:** `MS_TEAM_GROUP_NAME`, `ADDITIONAL_MS_TEAM_GROUP_NAME`, `MAX_CHAT_SCROLL_UP`, `FORCE_HARD_RELOAD`.
 - **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` expected by utils), `PROJECT_END_DATE` (optional end date for the report header "Project Period"), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
-- **AI engine:** `AI_ENGINE=COHERE`.
-  - Cohere: `COHERE_API_KEY` (required), optional `COHERE_MODEL` (default `command-a-03-2025`).
+- **Cohere (only engine):** `COHERE_API_KEY` (required), optional `COHERE_MODEL` (default `command-a-03-2025`).
 - **Email/Zimbra:** `ZIMBRA_URL`, `EMAIL_USER`, `EMAIL_PASS`, `TO_RECIPIENTS`, `CC_RECIPIENTS`.
 - **HR/prompt:** `HR_FIXED_PEOPLE` (`Name:Role:MaxEffort:Billable` entries), `HR_CONDITIONAL_PEOPLE` (`Name:Role:MaxEffort[:Billable]` entries, Billable optional).
 - **Sanitization:** `SANITIZATION_MODE` (`strict|balanced|lenient|audit`), `SENSITIVE_KEYWORDS`, `SANITIZATION_ALLOWLIST`.

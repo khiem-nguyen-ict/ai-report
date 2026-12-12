@@ -154,7 +154,6 @@ This enables manual review and continuous improvement of detection rules.
     ```env
     MS_TEAM_GROUP_NAME=Your Team Group Name
     ADDITIONAL_MS_TEAM_GROUP_NAME=Additional Team Group Name (optional)
-    AI_ENGINE=COHERE
     # Data Sanitization
     SANITIZATION_MODE=balanced
     SENSITIVE_KEYWORDS=Project Titan,Acme Client
@@ -165,7 +164,7 @@ This enables manual review and continuous improvement of detection rules.
     # Human Resources configuration
     HR_FIXED_PEOPLE=Name:Role:MaxEffort:Billable,Name:Role:MaxEffort:Billable
     HR_CONDITIONAL_PEOPLE=Name:Role:MaxEffort[:Billable],Name:Role:MaxEffort[:Billable]
-    # Cohere (only when AI_ENGINE=COHERE)
+    # Cohere
     COHERE_API_KEY=your-cohere-trial-key
     COHERE_MODEL=command-a-03-2025
     # Email configuration
@@ -236,7 +235,7 @@ node index.js --notify
 
 You can run the pipeline against different project configurations by providing a separate `.env` file for each project. `.env` is always the default.
 
-Create project-specific files from `.env.sample`, e.g. `.env-other-project`, `.env-production`, `.env-staging`, each with different values for `MS_TEAM_GROUP_NAME`, `AI_ENGINE`, `COMPANY`, etc.
+Create project-specific files from `.env.sample`, e.g. `.env-other-project`, `.env-production`, `.env-staging`, each with different values for `MS_TEAM_GROUP_NAME`, `COMPANY`, etc.
 
 Then run:
 ```bash
@@ -279,8 +278,7 @@ The application will:
 | `ENV_FILE` | Path to a custom `.env` file to load instead of the default `.env`. Can be relative (resolved against `run.sh`/`index.js` directory) or absolute. | No |
 | `MS_TEAM_GROUP_NAME` | Primary Microsoft Teams group to scrape | Yes |
 | `ADDITIONAL_MS_TEAM_GROUP_NAME` | Additional Teams group to scrape (optional) | No |
-| `AI_ENGINE` | AI engine to use: `COHERE` | Yes |
-| `COHERE_API_KEY` | Cohere API key, required when `AI_ENGINE=COHERE` (trial key: 1,000 calls/month, 20 req/min) | Only for `COHERE` |
+| `COHERE_API_KEY` | Cohere API key, required for Cohere (trial key: 1,000 calls/month, 20 req/min) | Yes |
 | `COHERE_MODEL` | Cohere model name (default: `command-a-03-2025`) | No |
 | `MAX_CHAT_SCROLL_UP` | Maximum scroll ups to load messages (default: 5) | No |
 | `PLAYWRIGHT_SLOWMO` | Slow down Playwright actions (ms, default: 300) | No |
@@ -383,7 +381,7 @@ Integration tests (require live credentials/API keys; not run by `npm test`):
 - Screenshots are saved to `app-data/` when certain errors occur (e.g., missing download buttons)
 - Ensure Playwright browsers are installed: `npx playwright install`
 - Review `app-data/sanitization-report.json` to verify redactions and tune allowlists/keywords
-- `AI_ENGINE=COHERE` errors: `COHERE_API_KEY is not set` means the key is missing from `.env`; `429 Too Many Requests` means the trial limits (1,000 calls/month, 20 requests/min) were hit — check the [Cohere dashboard](https://dashboard.cohere.com) usage
+- `COHERE_API_KEY is not set` means the key is missing from `.env`; `429 Too Many Requests` means the trial limits (1,000 calls/month, 20 requests/min) were hit — check the [Cohere dashboard](https://dashboard.cohere.com) usage
 
 ### Intermittent Missing Messages (Teams Web)
 
@@ -399,4 +397,11 @@ ISC License
 
 ## Author
 
-AI Report Generator - Automated Teams message processing and reporting system
+**Khiem Nguyen Thanh** — Software Engineering SME · Team Lead / Architect · Mentor with 22+ years of experience, based in Turku, Finland.
+
+Full-stack engineer and technical lead specialising in scalable software architecture, AI/ML integration into production systems, healthcare IT (FHIR), and DevOps/CI/CD — across healthcare, fintech, telecom, mobile, and embedded/IoT domains.
+
+- **GitHub:** [@khiem-nguyen-ict](https://github.com/khiem-nguyen-ict)
+- **LinkedIn:** [linkedin.com/in/khiem-nguyen-ict](https://www.linkedin.com/in/khiem-nguyen-ict/)
+- **Email:** [nguyenthanhkhiemvn@gmail.com](mailto:nguyenthanhkhiemvn@gmail.com)
+- **Location:** Turku, Finland

@@ -530,9 +530,9 @@ async function composeAndSend(
 
   if ((await editorBody.count()) > 0) {
     await editorBody.click();
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(1000);
     await editorBody.press(`${MOD}+a`); // Clear old content
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(1500);
     await editorBody.press(`${MOD}+v`); // Paste from clipboard
     await page.waitForTimeout(1000);
     console.log("  ✍️  Pasted content into Zimbra editor");
