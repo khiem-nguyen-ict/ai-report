@@ -266,3 +266,57 @@ test("renderReportHtml does not re-expand placeholders found in content", () => 
   // HR table must still render exactly one Alice row
   assert.strictEqual(html.split("Alice").length - 1, 1);
 });
+
+// ── Progress bar ────────────────────────────────────────────────────────────
+test("renderReportHtml renders progress bar with computed percent", () => {
+  const prevStart = process.env.PROJECT_START_DATE;
+  const prevEnd = process.env.PROJECT_END_DATE;
+  process.env.PROJECT_START_DATE = "2026-01-01";
+  process.env.PROJECT_END_DATE = "2026-01-10";
+  try {
+    const html = renderReportHtml(sample, {
+      ...meta,
+      reportDate: "2026-01-06",
+    });
+    assert.ok(html.includes('style="width:56%"'));
+    assert.ok(html.includes("2026/01/01 → 2026/01/06"));
+    assert.ok(html.includes("→ 2026/01/10"));
+    assert.ok(html.includes("progress-bar"));
+  } finally {
+    if (prevStart === undefined) delete process.env.PROJECT_START_DATE;
+    else process.env.PROJECT_START_DATE = prevStart;
+    if (prevEnd === undefined) delete process.env.PROJECT_END_DATE;
+    else process.env.PROJECT_END_DATE = prevEnd;
+  }
+});
+
+test("renderReportHtml renders indeterminate progress when end date is missing", () => {
+  const prevEnd = process.env.PROJECT_END_DATE;
+  delete process.env.PROJECT_END_DATE;
+  try {
+    const html = renderReportHtml(sample, {
+      ...meta,
+      reportDate: "2026-01-06",
+    });
+    assert.ok(html.includes('style="width:0%"'));
+    assert.ok(html.includes("→ N/A"));
+  } finally {
+    if (prevEnd !== undefined) process.env.PROJECT_END_DATE = prevEnd;
+  }
+});
+
+test("renderReportHtml renders dashes when start date is missing", () => {
+  const prevStart = process.env.PROJECT_START_DATE;
+  const prevEnd = process.env.PROJECT_END_DATE;
+  delete process.env.PROJECT_START_DATE;
+  delete process.env.PROJECT_END_DATE;
+  try {
+    const html = renderReportHtml(sample, meta);
+    assert.ok(html.includes("div class=\"progress-bar\""));
+    assert.ok(html.includes("- → 2026/11/11"));
+    assert.ok(html.includes("→ N/A"));
+  } finally {
+    if (prevStart !== undefined) process.env.PROJECT_START_DATE = prevStart;
+    if (prevEnd !== undefined) process.env.PROJECT_END_DATE = prevEnd;
+  }
+});

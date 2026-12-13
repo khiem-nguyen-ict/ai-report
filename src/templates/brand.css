@@ -301,12 +301,26 @@ body {
   display: table-cell;
   font-size: 14px;
   font-weight: 700;
-  color: #279dd8;
+  color:  #ffcc16;
   min-width: 36px;
   text-align: right;
   padding-left: 8px;
   vertical-align: middle;
   white-space: nowrap;
+}
+
+/* ── Progress bar (project period in header) ── */
+.progress-bar {
+  margin-top: 14px;
+  text-align: left;
+}
+
+.progress-bar .progress-label {
+  color: #ffcc16;
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.3px;
+  margin-bottom: 6px;
 }
 
 /* ── Footer ── */
