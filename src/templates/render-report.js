@@ -80,11 +80,12 @@ function renderProgressBar(meta, sprintNo, weekNo) {
   const label = `${startLabel} → ${currentLabel} → ${endLabel}`;
 
   const barWidth = percent != null ? percent : 0;
-  const barLabel = percent != null ? `${percent}%` : "N/A";
   const progressBarEl = [
-    '<div class="effort-bar">',
-    `  <div class="bar-track"><div class="bar-fill" style="width:${barWidth}%"></div></div>`,
-    `  <span class="bar-label">${barLabel}</span>`,
+    '<div class="effort-bar" style="max-width: 100%;">',
+    `  <div class="bar-track">`,
+    `    <div class="bar-fill" style="width:${barWidth}%">`,
+    `    </div>`,
+    `  </div>`,
     "</div>",
   ].join("\n");
 

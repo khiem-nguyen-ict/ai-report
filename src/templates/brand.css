@@ -280,7 +280,7 @@ body {
   width: 100%;
 }
 
-.effort-bar .bar-track {
+.bar-track {
   display: table-cell;
   width: 100%;
   background: #dde3ed;
@@ -290,18 +290,18 @@ body {
   vertical-align: middle;
 }
 
-.effort-bar .bar-fill {
+.bar-fill {
   display: block;
   height: 100%;
   background: #ffcc16;
   border-radius: 4px;
 }
 
-.effort-bar .bar-label {
+.bar-label {
   display: table-cell;
   font-size: 14px;
   font-weight: 700;
-  color:  #ffcc16;
+  color:  #279dd8;
   min-width: 36px;
   text-align: right;
   padding-left: 8px;
@@ -315,7 +315,7 @@ body {
   text-align: left;
 }
 
-.progress-bar .progress-label {
+.progress-label {
   color: #ffcc16;
   font-weight: 700;
   font-size: 12.5px;
