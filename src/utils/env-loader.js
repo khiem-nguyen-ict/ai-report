@@ -22,7 +22,10 @@ function loadEnv() {
 
   const envFile = getEnvFilePath();
   if (!fs.existsSync(envFile)) {
-    throw new Error(`Env file not found: ${envFile}`);
+    // No .env file (expected in CI / test runs): rely on process.env and
+    // module-level defaults. dotenv tolerates a missing file as a no-op.
+    _loaded = true;
+    return;
   }
 
   dotenv.config({ path: envFile });

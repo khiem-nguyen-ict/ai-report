@@ -24,6 +24,74 @@ function formatDisplayDate(input) {
   return `${yyyy}/${mm}/${dd}`;
 }
 
+function parseStrictDate(value) {
+  if (value == null) return null;
+  const s = String(value).trim();
+  if (!s || s === "N/A") return null;
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return null;
+  return d;
+}
+
+function toUtcMidnight(d) {
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function computeProgressPercent(startRaw, endRaw, currentRaw) {
+  const start = parseStrictDate(startRaw);
+  const end = parseStrictDate(endRaw);
+  const current = parseStrictDate(currentRaw);
+  if (!start || !end || !current) return null;
+  const startUtc = toUtcMidnight(start);
+  const endUtc = toUtcMidnight(end);
+  const currentUtc = toUtcMidnight(current);
+  if (endUtc <= startUtc) return null;
+  let pct = ((currentUtc - startUtc) / (endUtc - startUtc)) * 100;
+  pct = Math.max(0, Math.min(100, pct));
+  return Math.round(pct);
+}
+
+function normalizeProgressTag(value) {
+  const s = String(value || "").replace(/^#/, "").trim();
+  return /^\d+$/.test(s) ? s : null;
+}
+
+function renderProgressBar(meta, sprintNo, weekNo) {
+  const startRaw = process.env.PROJECT_START_DATE ?? null;
+  const endRaw = process.env.PROJECT_END_DATE ?? null;
+  const currentRaw = meta && meta.reportDate ? String(meta.reportDate) : null;
+  const percent = computeProgressPercent(startRaw, endRaw, currentRaw);
+
+  const start = parseStrictDate(startRaw);
+  const end = parseStrictDate(endRaw);
+  const current = parseStrictDate(currentRaw);
+
+  const startLabel = start ? formatDisplayDate(start) : "-";
+  const endLabel = end ? formatDisplayDate(end) : "N/A";
+  let currentLabel = current ? formatDisplayDate(current) : "-";
+  const tagParts = [];
+  if (normalizeProgressTag(sprintNo) && normalizeProgressTag(weekNo)) {
+    tagParts.push(`Week ${weekNo}, Sprint ${sprintNo}`);
+  }
+  if (percent != null) tagParts.push(`${percent}%`);
+  if (tagParts.length) {
+    currentLabel += ` (${tagParts.join(", ")})`;
+  }
+  const label = `${startLabel} → ${currentLabel} → ${endLabel}`;
+
+  const barWidth = percent != null ? percent : 0;
+  const progressBarEl = [
+    '<div class="effort-bar" style="max-width: 100%;">',
+    `  <div class="bar-track">`,
+    `    <div class="bar-fill" style="width:${barWidth}%">`,
+    `    </div>`,
+    `  </div>`,
+    "</div>",
+  ].join("\n");
+
+  return `<div class="progress-bar">\n  <div class="progress-label">${escapeHtml(label)}</div>\n  ${progressBarEl}\n</div>`;
+}
+
 function normalizeStatus(value) {
   const allowed = new Set(["Green", "Yellow", "Orange", "Red"]);
   const raw = String(value || "").trim();
@@ -220,6 +288,7 @@ function renderReportHtml(reportData, meta = {}) {
   // Single-pass placeholder substitution. A function replacer avoids `$&`/`$1`/`$$`
   // expansion in inserted content, and one pass means inserted content is never
   // re-scanned for placeholders (no cross-injection between fields).
+  const progressBarHtml = renderProgressBar(meta, sprintNo, weekNo);
   const values = {
     EMAIL_SUBJECT: escapeHtml(emailSubject),
     REPORT_TITLE: escapeHtml(reportTitle),
@@ -230,6 +299,7 @@ function renderReportHtml(reportData, meta = {}) {
     PROJECT_PERIOD: escapeHtml(projectPeriod),
     SPRINT_NO: escapeHtml(sprintNo),
     WEEK_NO: escapeHtml(weekNo),
+    PROGRESS_BAR: progressBarHtml,
     TASK_PROGRESS: renderTaskProgress(normalized.taskGroups),
     SUMMARY_BLOCK: renderSummary(normalized),
     HR_ROWS: renderHumanResources(normalized.humanResources),
