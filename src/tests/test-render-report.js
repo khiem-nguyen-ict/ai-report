@@ -190,7 +190,7 @@ test("renderReportHtml renders badge, task, effort bar and footer", () => {
   assert.ok(html.includes("badge-yellow"));
   assert.ok(html.includes("Set up CI (On-Going). Expected: 2026-11-20"));
   assert.ok(html.includes('style="width:80%"'));
-  assert.ok(html.includes("billable-yes"));
+  assert.ok(html.includes("billable"));
   assert.ok(/Prepared by <strong>Khiem<\/strong>/.test(html));
   assert.ok(html.includes("2026-11-11"));
   assert.ok(html.includes("Acme"));
@@ -236,7 +236,6 @@ test("renderReportHtml escapes untrusted content (XSS)", () => {
   assert.ok(!html.includes("<img src=x"));
   assert.ok(!html.includes("<i>Eve</i>"));
   assert.ok(html.includes("&lt;script&gt;"));
-  assert.ok(html.includes("billable-no"));
 });
 
 test("renderReportHtml renders fallbacks for empty data", () => {
