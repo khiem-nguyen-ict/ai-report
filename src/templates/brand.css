@@ -261,15 +261,9 @@ body {
   vertical-align: middle;
 }
 
-.billable-yes {
+.billable {
   color: #2e7d32;
   font-weight: 700;
-  font-size: 14px;
-  text-transform: uppercase;
-}
-
-.billable-no {
-  color: #555555;
   font-size: 14px;
   text-transform: uppercase;
 }

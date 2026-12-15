@@ -236,14 +236,12 @@ function renderHumanResources(humanResources) {
   }
   return humanResources
     .map((person, idx) => {
-      const billableClass = person.billable ? "billable-yes" : "billable-no";
-      const billableText = person.billable ? "Yes" : "No";
       return [
         "<tr>",
-        `  <td>${idx + 1}</td>`,
+        `  <td style="text-align: center;">${idx + 1}</td>`,
         `  <td>${escapeHtml(person.name)}</td>`,
         `  <td>${escapeHtml(person.role)}</td>`,
-        `  <td><span class="${billableClass}">${billableText}</span></td>`,
+        `  <td style="text-align: center;"><span class="billable">${person.billable ? "&#10003;" : ""}</span></td>`,
         "  <td>",
         '    <div class="effort-bar">',
         `      <div class="bar-track"><div class="bar-fill" style="width:${person.effort}%"></div></div>`,
