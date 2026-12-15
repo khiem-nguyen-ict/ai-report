@@ -6,7 +6,7 @@
 const axios = require("axios");
 require("../utils/env-loader").loadEnv();
 const { parseReportJson } = require("../templates/render-report");
-const { getCurrentDayOfWeek } = require("../utils/index");
+const { getCurrentDayOfWeek, getCurrentWeekAndSprint } = require("../utils/index");
 
 const COHERE_API_URL = "https://api.cohere.com/v2/chat";
 const DEFAULT_MODEL = "command-a-03-2025";
@@ -206,17 +206,19 @@ async function generateReportData(prompt, options = {}) {
 async function generateReminderMessage(options = {}) {
   const {
     model = process.env.COHERE_MODEL || DEFAULT_MODEL,
-    temperature = 0.5,
-    maxTokens = 200,
+    temperature = 1,
+    maxTokens = 150,
     systemPrompt = REMINDER_SYSTEM_PROMPT,
     maxRetries = DEFAULT_MAX_RETRIES,
     retryBaseDelayMs = DEFAULT_RETRY_BASE_DELAY_MS,
   } = options;
 
-  const resolvedSystemPrompt = systemPrompt?.replaceAll(
-    "{day_of_week}",
-    getCurrentDayOfWeek(),
-  );
+  const { week, sprint } = getCurrentWeekAndSprint();
+  const resolvedSystemPrompt = systemPrompt
+    ?.replaceAll("{day_of_week}", getCurrentDayOfWeek())
+    ?.replaceAll("{project}", process.env.PROJECT || "this project")
+    ?.replaceAll("{sprint}", String(sprint))
+    ?.replaceAll("{week}", String(week));
 
   const payload = {
     model,
@@ -298,8 +300,11 @@ async function generateReminderMessage(options = {}) {
 
 const REMINDER_SYSTEM_PROMPT = [
   "Act as a warm, approachable project manager writing a quick Slack/Teams nudge to remind the team to submit their {day_of_week} daily updates.",
-  "Keep it strictly under 120 characters, conversational, and plain text only (no markdown, emojis, or formatting).",
-  "Include a light, subtle touch of dry humor.",
+  "Context: {project} | Sprint {sprint} | Week {week}",
+  "Keep it strictly under 120 characters.",
+  "Plain text only — no markdown, emojis can be used, no formatting.",
+  "Make it wildly varied, human, and genuinely funny — different every time, like a real tired-but-funny PM.",
+  "No templates, no corporate speak. Be creative, slightly chaotic, relatable. Weave context in naturally if space allows.",
 ].join(" ");
 
 module.exports = { generateReportData, generateReminderMessage };
