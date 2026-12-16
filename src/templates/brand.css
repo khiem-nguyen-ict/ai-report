@@ -62,7 +62,6 @@ body {
 .report-body {
   max-width: 860px;
   margin: 28px auto;
-  padding: 0 20px 40px;
 }
 
 /* ── Section card ── */
@@ -202,6 +201,7 @@ body {
   max-width: 818px;
   border-collapse: collapse;
   font-size: 15px;
+  border: 0 !important;
 }
 
 .hr-table thead th:nth-child(1) {
@@ -257,8 +257,8 @@ body {
 
 .hr-table td {
   padding: 9px 14px;
-  border-bottom: 1px solid #dde3ed;
   vertical-align: middle;
+  border: 0 !important;
 }
 
 .hr-table td.text-center {
@@ -266,10 +266,9 @@ body {
 }
 
 .billable {
-  color: #2e7d32;
+  color: #279dd8;
   font-weight: 700;
   font-size: 14px;
-  text-transform: uppercase;
 }
 
 /* Effort bar - email-client compatible (no flexbox) */
