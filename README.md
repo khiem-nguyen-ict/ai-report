@@ -6,14 +6,20 @@ An automated system that scrapes messages from Microsoft Teams, processes them w
 
 ```
 ai-report/
-├── run.sh                    # Shell script to run the application
+├── index.js                  # Pipeline entrypoint and CLI (--notify)
+├── run.sh                    # Shell runner (loads .env / --env-file, runs Node, then kakao-talk.sh)
+├── package.json              # Scripts (start, test) and dependencies
+├── .env.sample               # Environment variable template
+├── AGENTS.md                 # Coding agent operations guide
+├── docs/                     # Technical specifications
 ├── src/
-│   ├── services/             # Service implementations
-│   ├── templates/            # Template processing
-│   ├── utils/                # Utility functions
-│   └── tests/                # Test files
-├── app-data/                 # Data storage (messages, prompts, reports)
-└── teams-profile/            # Persistent browser profile for Teams
+│   ├── services/             # Teams, Cohere, Zimbra mail, KakaoTalk services
+│   ├── templates/            # Prompt template, local HTML renderer, CSS, HTML wrapper
+│   ├── utils/                # Env loader, date/sprint helpers, sanitization, debug logging
+│   └── tests/                # Unit and integration test scripts
+├── app-data/                 # Runtime output (messages, prompts, sanitization audit, reports)
+├── teams-profile/            # Persistent browser profile for Teams
+└── .zimbra-session/          # Persistent browser session for Zimbra webmail
 ```
 
 > For day-to-day operations, see [AGENTS.md](./AGENTS.md) — the detailed operations guide covering the directory map, commands table, code conventions, protected paths, and troubleshooting.
@@ -25,18 +31,18 @@ ai-report/
 - **Report Generation**: Creates professional HTML reports with organization branding
 - **Email Delivery**: Sends generated reports via Zimbra Classic webmail using Playwright
 - **Persistent Sessions**: Maintains login sessions to avoid repeated authentication
-- **Configurable**: Easily switch between AI engines via environment variables
-- **Cohere-Generated Reminders**: AI-generated PM-style reminders for MS Teams notify mode
+- **Configurable**: Environment-driven configuration via `.env` (or custom files via `--env-file` / `ENV_FILE`)
+- **Cohere-Generated Reminders**: AI-generated PM-style reminders for MS Teams `--notify` mode
 - **KakaoTalk Automation**: Optional KakaoTalk group message sending via `cliclick` (macOS only)
 - **Data Sanitization**: Redacts sensitive information before sending data to LLM APIs, including PII, secrets, credentials, account information, and project-sensitive keywords
 
 ## Pipeline
 
-1. **Scrape Messages**: Extract today's messages from Microsoft Teams using Playwright (persistent `teams-profile/`)
+1. **Scrape Messages**: Extract messages for the latest calendar day from Microsoft Teams using Playwright (persistent `teams-profile/`)
 2. **Extract Date**: Derive report date from `app-data/messages.json` and build the email/report title using week/sprint config
 3. **Sanitize Data**: Redact sensitive information (PII, secrets, credentials, keywords) from scraped messages; writes audit report to `app-data/sanitization-report.json`
 4. **Build Prompt**: Create a JSON-schema request prompt (no CSS/HTML) from `prompt.txt`, env-driven HR config, and sanitized log
-5. **AI Generation**: Generate structured report JSON via the configured engine (Cohere); every engine exports `generateReportData(prompt) → Object`
+5. **AI Generation**: Generate structured report JSON via Cohere (`src/services/cohere.js`, `generateReportData(prompt) → Object`)
 6. **Render + Validate HTML**: Render branded HTML locally from `brand.css` + `artifact-template.html`; `index.js` aborts if output is not a valid HTML document
 7. **Email Report**: Send the HTML report through Zimbra Classic webmail via Playwright using `.zimbra-session/`
 
@@ -48,14 +54,14 @@ Cohere is the only AI engine supported by this project. It uses a direct REST AP
 - Set `COHERE_API_KEY` (and optionally `COHERE_MODEL`, default `command-a-03-2025`).
 - The service posts to the Cohere v2 Chat API with a system prompt that demands raw JSON only (no markdown fences), then parses the response into report data.
 - Retries transient failures (408, 425, 429, 422 `NO_VALID_RESPONSE_GENERATED`, 5xx) with exponential backoff (up to 4 attempts).
-- Standalone test: `node src/tests/cohere-test.js` (makes two billable API calls).
+- Standalone test: `node src/tests/cohere-test.js` (makes one billable API call).
 
 #### Cohere free/trial API limitations
 
 The free trial key is meant for evaluation, not production:
 
 - **1,000 API calls per month**, shared across all endpoints. One pipeline run makes one Chat call, so a daily schedule stays well within this.
-- **20 requests per minute** for Chat models (Command A, Command R+, Command R, Command R7B). Exceeding a limit returns `429 Too Many Requests` and the run fails — there is no automatic retry/backoff in `cohere.js`.
+- **20 requests per minute** for Chat models (Command A, Command R+, Command R, Command R7B). Exceeding a limit returns `429 Too Many Requests`; `cohere.js` automatically retries `429` responses with exponential backoff (up to 4 total attempts by default) and fails if the limit persists.
 - **Trial keys are not permitted for production or commercial use.** If this pipeline is used commercially, a production key is required.
 - Trial access to newer variants (Command A Reasoning, Translate, Vision) is also capped at 1,000 calls/month, and those models have no self-serve production rate limit — they are contact-sales only.
 - For production keys, Command A and Command R-family models are rate limited at 500 requests/min and billed per token (Command A: $1.00/1M input, $2.00/1M output). Check [cohere.com/pricing](https://cohere.com/pricing) for current figures.
@@ -126,7 +132,7 @@ The sanitization layer acts as a security gate between Teams data and LLM APIs. 
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `SANITIZATION_MODE` | Detection strictness: `strict` (0.90 threshold), `balanced` (0.75), `lenient` (0.50), or `audit` | `balanced` |
+| `SANITIZATION_MODE` | Detection strictness: `strict` (0.90 threshold), `balanced` (0.75), or `lenient` (0.50; also enables standalone high-entropy secret detection) | `balanced` |
 | `SENSITIVE_KEYWORDS` | Comma-separated list of project-sensitive keywords to redact | _(empty)_ |
 | `SANITIZATION_ALLOWLIST` | Comma-separated list of strings to never redact | _(empty)_ |
 
@@ -158,22 +164,30 @@ This enables manual review and continuous improvement of detection rules.
     SANITIZATION_MODE=balanced
     SENSITIVE_KEYWORDS=Project Titan,Acme Client
     SANITIZATION_ALLOWLIST=support@tmasolutions.com
-    # Project period (shown in report header)
+    # Project metadata & period (shown in report header/title)
+    COMPANY=Your Company
+    CLIENT=Your Client
+    PROJECT=Your Project Name
     PROJECT_START_DATE=2026/01/01
     PROJECT_END_DATE=2026/12/31
+    START_SPRINT=1
+    START_WEEK=1
+    NUMBER_OF_WEEKS_PER_SPRINT=2
     # Human Resources configuration
     HR_FIXED_PEOPLE=Name:Role:MaxEffort:Billable,Name:Role:MaxEffort:Billable
     HR_CONDITIONAL_PEOPLE=Name:Role:MaxEffort[:Billable],Name:Role:MaxEffort[:Billable]
     # Cohere
     COHERE_API_KEY=your-cohere-trial-key
     COHERE_MODEL=command-a-03-2025
-    # Email configuration
+    # Email configuration (Zimbra)
+    ZIMBRA_URL=https://webmail.example.com
+    FROM_NAME=Your Name
     EMAIL_USER=your-email@example.com
     EMAIL_PASS=your-app-password
-    TO_RECIPIENTS="Name" <email@example.com>,"Name" <email2@example.com>
+    TO_RECIPIENTS="Name" <email@example.com>; "Name" <email2@example.com>
     CC_RECIPIENTS="Name" <email@example.com>
     ```
-4. First-time setup: Run the application and complete any manual login steps when prompted
+5. First-time setup: Run the application and complete any manual login steps when prompted
     ```bash
     npm start
     ```
@@ -254,20 +268,18 @@ ENV_FILE=.env-other-project ./run.sh
 ```
 
 **Rules:**
-- If both `ENV_FILE` env var and `--env-file`/`-e` flag are given, the flag wins.
-- Relative paths are resolved against the script/`index.js` directory.
-- A missing env file is a hard error with a clear message (pipeline aborts).
-- `ENV_FILE` is exported so it's available to `index.js` and to `kakao-talk.sh`.
+- If both `ENV_FILE` env var and `--env-file`/`-e` flag are given, the flag wins (`run.sh`).
+- In `run.sh`, relative `--env-file` / `ENV_FILE` paths resolve against `run.sh`'s directory and a missing env file aborts immediately. When running `node index.js` directly with `ENV_FILE`, `src/utils/env-loader.js` resolves relative paths against `process.cwd()` and treats a missing file as a no-op (falling back to `process.env`).
+- `ENV_FILE` is exported by `run.sh` so it's available to `index.js` and `kakao-talk.sh`.
 - `npm run start -- --env-file .env-other-project` works, but `./run.sh --env-file .env-other-project` is the recommended CLI interface.
 
 The application will:
-1. Launch browser windows for Teams and AI interaction
-2. Prompt for manual login if needed (only first time)
-3. Scrape messages from Teams
-4. Sanitize sensitive data from messages
-5. Generate AI report
-6. Send report via email
-7. Close browsers and exit
+1. Launch a Playwright browser for MS Teams and prompt for manual login if needed (first run only)
+2. Scrape latest-day messages from Teams
+3. Sanitize sensitive data from messages
+4. Generate structured report JSON via the Cohere REST API and render branded HTML locally
+5. Open Zimbra webmail in Playwright, ask for confirmation, and send the report via email
+6. Close browsers and exit
 
 ## Configuration
 
@@ -275,37 +287,39 @@ The application will:
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `ENV_FILE` | Path to a custom `.env` file to load instead of the default `.env`. Can be relative (resolved against `run.sh`/`index.js` directory) or absolute. | No |
+| `ENV_FILE` | Path to a custom `.env` file to load instead of the default `.env` | No |
 | `MS_TEAM_GROUP_NAME` | Primary Microsoft Teams group to scrape | Yes |
 | `ADDITIONAL_MS_TEAM_GROUP_NAME` | Additional Teams group to scrape (optional) | No |
-| `COHERE_API_KEY` | Cohere API key, required for Cohere (trial key: 1,000 calls/month, 20 req/min) | Yes |
+| `COHERE_API_KEY` | Cohere API key, required for Cohere (`COHERE_APIKEY` alias also accepted; trial key: 1,000 calls/month, 20 req/min) | Yes |
 | `COHERE_MODEL` | Cohere model name (default: `command-a-03-2025`) | No |
 | `MAX_CHAT_SCROLL_UP` | Maximum scroll ups to load messages (default: 5) | No |
 | `PLAYWRIGHT_SLOWMO` | Slow down Playwright actions (ms, default: 300) | No |
 | `FORCE_HARD_RELOAD` | Set to `"true"` to clear Chromium's browser cache and perform a cache-bypassed reload of Teams after the shell appears. Preserves the saved login session (cookies/IndexedDB); only clears stale cached resources that can cause intermittent missing messages in the virtualized message list. | No |
-| `ZIMBRA_URL` | Zimbra Classic webmail URL | Yes |
+| `ZIMBRA_URL` | Zimbra Classic webmail URL (defaults to `https://webmail.tma.com.vn`) | No |
 | `FROM_NAME` | Sender display name | Yes |
-| `EMAIL_USER` | Email username for sending reports | Yes |
-| `EMAIL_PASS` | Email password/app password | Yes |
+| `EMAIL_USER` | Email username for auto-filling Zimbra login | No |
+| `EMAIL_PASS` | Email password/app password for auto-filling Zimbra login | No |
 | `TO_RECIPIENTS` | Recipient email address(es) | Yes |
 | `CC_RECIPIENTS` | CC recipient email address(es) | No |
 | `COMPANY` | Company name used in report branding | No |
 | `CLIENT` | Client name used in report branding | No |
 | `PROJECT` | Project name used in report title | No |
-| `PROJECT_START_DATE` | Project start date (`yyyy/mm/dd`) for sprint/week calc | No |
-| `PROJECT_END_DATE` | Project end date (`yyyy/mm/dd`) used for the report header "Project Period" (defaults to report date when unset) | No |
+| `PROJECT_START_DATE` | Project start date (`yyyy/mm/dd` or `YYYY-MM-DD`) for sprint/week calculation and progress bar | Yes |
+| `PROJECT_END_DATE` | Project end date (`yyyy/mm/dd` or `YYYY-MM-DD`) used for the report header "Project Period" and progress bar (defaults to `N/A` when unset) | No |
 | `START_SPRINT` | Starting sprint number | No |
 | `START_WEEK` | Starting week number | No |
 | `NUMBER_OF_WEEKS_PER_SPRINT` | Weeks per sprint | No |
 | `HR_FIXED_PEOPLE` | Fixed HR people, format: `Name:Role:MaxEffort:Billable` (comma-separated, Billable = Yes or No) | No |
 | `HR_CONDITIONAL_PEOPLE` | Conditional HR people, format: `Name:Role:MaxEffort[:Billable]` (comma-separated, Billable = Yes or No, optional) | No |
-| `SANITIZATION_MODE` | Sanitization strictness: `strict`, `balanced`, `lenient`, or `audit` (default: `balanced`) | No |
+| `SANITIZATION_MODE` | Sanitization strictness: `strict`, `balanced`, or `lenient` (default: `balanced`) | No |
 | `SENSITIVE_KEYWORDS` | Comma-separated project-sensitive keywords to redact | No |
 | `SANITIZATION_ALLOWLIST` | Comma-separated strings to never redact | No |
+| `KAKAO_TALK_GROUP_NAME` | Target KakaoTalk group name (macOS `kakao-talk.sh` only) | No |
+| `DEBUG` | Set to `"true"` or `"1"` to enable verbose debug logging in `send-mail.js` | No |
 
 ## Dependencies
 
-- **Playwright**: Browser automation for Teams, AI platforms, and Zimbra webmail
+- **Playwright**: Browser automation for MS Teams and Zimbra webmail
 - **Dotenv**: Environment variable loading
 - **Axios**: HTTP client, used by the Cohere service
 - **cliclick**: Command-line mouse click tool for KakaoTalk automation (macOS only)
@@ -362,16 +376,16 @@ Available test files:
 - `src/tests/test-prompt-template.js` — prompt builder unit tests
 
 Integration tests (require live credentials/API keys; not run by `npm test`):
-- `node src/tests/cohere-test.js` — Cohere `generateReportData()` (requires `COHERE_API_KEY`, makes two billable API calls)
+- `node src/tests/cohere-test.js` — Cohere `generateReportData()` (requires `COHERE_API_KEY`, makes one billable API call)
+- `node src/tests/test-reminder.js` — Cohere `generateReminderMessage()` (requires `COHERE_API_KEY`, makes one billable API call)
 - `node src/tests/test-mail.js` — Mail send test
 
 ## Notes
 
-- First-time execution requires manual login to Teams and possibly AI platforms
-- Subsequent runs use saved browser sessions for automatic login
-- The system is designed to run daily to generate reports from the previous day's messages
-- AI platforms may require manual interaction only on first use (to handle any CAPTCHA or login prompts)
-- Generated reports are saved in `app-data/` with date-based filenames
+- First-time execution requires manual login to Teams and Zimbra webmail
+- Subsequent runs use saved browser sessions (`teams-profile/` and `.zimbra-session/`) for automatic login
+- The system generates reports from the latest calendar day's messages present in the Teams chat
+- Generated reports are saved in `app-data/` with date-based filenames (`report_YYYY-MM-DD.html`)
 - Sanitization reports are saved in `app-data/sanitization-report.json` for audit purposes
 
 ## Troubleshooting
@@ -393,7 +407,7 @@ If the issue is intermittent and you prefer fast normal runs, leave `FORCE_HARD_
 
 ## License
 
-ISC License
+[MIT License](./LICENSE)
 
 ## Author
 
