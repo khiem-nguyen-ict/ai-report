@@ -127,7 +127,7 @@ async function hardReloadTeams(context, page) {
   await page.waitForTimeout(6000);
 }
 
-async function openMSTeamWebBrowser() {
+async function openMSTeamWebBrowser(notifyOnly = false) {
   // Clean up stale browser lock files before launching
   const { cleanupStaleBrowserFiles } = require("../utils/index");
   cleanupStaleBrowserFiles(PROFILE_DIR);
@@ -196,8 +196,8 @@ async function openMSTeamWebBrowser() {
 
   // Optional cache-bypassed hard reload to recover from stale cached state
   // without invalidating the saved login session (cookies/IndexedDB preserved).
-  // Enabled via FORCE_HARD_RELOAD=true.
-  if (process.env.FORCE_HARD_RELOAD === "true") {
+  // Enabled via FORCE_HARD_RELOAD=true. Skipped in notify-only mode.
+  if (!notifyOnly && process.env.FORCE_HARD_RELOAD === "true") {
     console.log(
       "🧹 FORCE_HARD_RELOAD=true: clearing browser cache and hard reloading Teams...",
     );
@@ -585,7 +585,7 @@ async function sendReminder() {
     message = "👋 Daily update reminder — please share your progress!";
   }
 
-  const { context, page } = await openMSTeamWebBrowser();
+  const { context, page } = await openMSTeamWebBrowser(true);
 
   // --- Chat → open correct group by name ---
   await openGroupChat(page, MS_TEAM_GROUP_NAME);
