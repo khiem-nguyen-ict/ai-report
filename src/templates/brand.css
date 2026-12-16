@@ -136,7 +136,6 @@ body {
 /* ── Status badge ── */
 .status-row {
   display: table;
-  align-items: center;
   margin-bottom: 12px;
 }
 
@@ -207,6 +206,7 @@ body {
 
 .hr-table thead th:nth-child(1) {
   width: 8%;
+  border-left: 4px solid #ffcc16;
 }
 
 /* No. */
@@ -261,6 +261,10 @@ body {
   vertical-align: middle;
 }
 
+.hr-table td.text-center {
+  text-align: center;
+}
+
 .billable {
   color: #2e7d32;
   font-weight: 700;
@@ -307,6 +311,10 @@ body {
 .progress-bar {
   margin-top: 14px;
   text-align: left;
+}
+
+.progress-bar .effort-bar {
+  max-width: 100%;
 }
 
 .progress-label {

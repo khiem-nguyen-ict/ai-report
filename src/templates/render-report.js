@@ -81,7 +81,7 @@ function renderProgressBar(meta, sprintNo, weekNo) {
 
   const barWidth = percent != null ? percent : 0;
   const progressBarEl = [
-    '<div class="effort-bar" style="max-width: 100%;">',
+    '<div class="effort-bar">',
     `  <div class="bar-track">`,
     `    <div class="bar-fill" style="width:${barWidth}%">`,
     `    </div>`,
@@ -238,10 +238,10 @@ function renderHumanResources(humanResources) {
     .map((person, idx) => {
       return [
         "<tr>",
-        `  <td style="text-align: center;">${idx + 1}</td>`,
+        `  <td class="text-center">${idx + 1}</td>`,
         `  <td>${escapeHtml(person.name)}</td>`,
         `  <td>${escapeHtml(person.role)}</td>`,
-        `  <td style="text-align: center;"><span class="billable">${person.billable ? "&#10003;" : ""}</span></td>`,
+        `  <td class="text-center"><span class="billable">${person.billable ? "&#10003;" : ""}</span></td>`,
         "  <td>",
         '    <div class="effort-bar">',
         `      <div class="bar-track"><div class="bar-fill" style="width:${person.effort}%"></div></div>`,
