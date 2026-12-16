@@ -70,7 +70,7 @@ body {
   max-width: 818px;
   background: #eef9ff;
   border: 1px solid #dde3ed;
-  border-radius: 6px;
+  border-radius: 12px;
   margin-bottom: 24px;
   overflow: hidden;
   box-shadow: 0 2px 6px rgba(27, 55, 100, 0.07);
@@ -85,6 +85,8 @@ body {
   text-transform: uppercase;
   padding: 10px 18px;
   border-left: 4px solid #ffcc16;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
 }
 
 .section-body {
