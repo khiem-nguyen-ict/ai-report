@@ -185,6 +185,19 @@ test("renderReportHtml injects brand CSS and replaces the stub comment", () => {
   assert.ok(!html.includes("PASTE THE FULL CSS"));
 });
 
+test("renderReportHtml avoids static inline styles in favor of brand CSS classes", () => {
+  const html = renderReportHtml(sample, meta);
+  const body = html.slice(html.indexOf("<body>"));
+  const inlineStyles = body.match(/style="[^"]*"/g) || [];
+  assert.ok(
+    inlineStyles.every((attr) => /^style="width:\d+%"$/.test(attr)),
+    `unexpected static inline styles found: ${inlineStyles.join(", ")}`,
+  );
+  assert.ok(html.includes("border-left: 4px solid #ffcc16;"));
+  assert.ok(html.includes('<td class="text-center">1</td>'));
+  assert.ok(html.includes('<td class="text-center"><span class="billable">&#10003;</span></td>'));
+});
+
 test("renderReportHtml renders badge, task, effort bar and footer", () => {
   const html = renderReportHtml(sample, meta);
   assert.ok(html.includes("badge-yellow"));
