@@ -1,7 +1,7 @@
 # Data Sanitization Function — Technical Specification & Implementation Plan
 
-**Version:** 1.0  
-**Status:** Draft  
+**Version:** 1.1  
+**Status:** Implemented (Phases 1–2)  
 **Component:** `src/utils/sanitize.js`  
 **Owner:** AI Report Pipeline Team
 
@@ -20,7 +20,8 @@ Detect high-confidence, pattern-based PII using deterministic regular expression
 - **Email addresses** — standard RFC 5322-like patterns.
 - **Phone numbers** — US formats (e.g., `(123) 456-7890`, `123-456-7890`) and international prefixes.
 - **Social Security Numbers (SSN)** — `DDD-DD-DDDD` format.
-- **Credit card numbers** — 13–16 digit sequences with common separators.
+- **Credit card numbers** — 13–19 digit sequences with common separators, validated with the Luhn algorithm:
+  - **Generic** (`CREDIT_CARD`), **Visa** (`VISA`), **MasterCard** (`MASTERCARD`), **American Express** (`AMEX`), **Discover** (`DISCOVER`).
 
 ### 2.2 Account Information
 Detect authentication context and identity attributes:
@@ -36,25 +37,32 @@ Detect authentication context and identity attributes:
 ### 2.3 Secrets & Credentials
 Detect cryptographic keys, tokens, and connection strings:
 - **API Keys / Tokens**
-  - AWS Access Key IDs (`AKIA…`, `AGPA…`, etc.)
+  - AWS Access Key IDs (`AKIA…`, `AGPA…`, etc.) and AWS Secret Access Keys (40-character base64 strings near AWS keywords)
   - GitHub Personal Access Tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`)
   - Google API Keys (`AIza…`)
+  - Slack Tokens (`xoxp-`, `xoxb-`, `xoxa-`, `xoxr-`, `xoxs-`)
+  - Stripe Keys (`sk_live_`, `sk_test_`, `pk_live_`, `pk_test_`, `rk_live_`, `rk_test_`)
+  - Twilio Account SID (`AC…`) and Auth Tokens (34-char hex)
+  - Mailgun API Keys (`key-…`)
+  - Heroku API Keys
+  - Square Access Tokens (`sq0atp-`, `sq0csp-`)
   - JSON Web Tokens (JWT) — three Base64URL segments delimited by dots.
+  - Generic secrets — 20+ char high-entropy strings adjacent to keywords like `api_key`, `token`, `secret`, `access_key`, `auth_token`, `private_key`.
 - **Credentials**
-  - Database connection strings (`mongodb://`, `mysql://`, `postgresql://`, etc.)
+  - Database connection strings (`mongodb://`, `mysql://`, `postgresql://`, `mssql://`, `oracle://`, `redis://`, `amqp://`)
   - PEM private key blocks (`-----BEGIN … PRIVATE KEY-----`)
   - Explicit password assignments (`password=…`, `pass: …`, `pwd: …`)
 
-### 2.3 Project-Sensitive Keywords
+### 2.4 Project-Sensitive Keywords
 Detect proprietary terminology via a configurable environment-variable list (`SENSITIVE_KEYWORDS`):
 - Examples: `"Project Titan"`, `"Q3 Roadmap"`, `"Acquisition Target"`.
 - Matching is case-insensitive with word-boundary awareness to avoid partial matches.
 
-### 2.4 Entropy-Based Detection (Arbitrary-Format Secrets)
-Detects secrets without known prefixes using **Shannon Entropy** (the algorithm used by `gitleaks`, `truffleHog`, and `detect-secrets`):
-- **Base64-like tokens** (`A-Za-z0-9+/=_-`) — flagged when entropy ≥ 4.5 bits/symbol and length ≥ 20.
-- **Hex-like tokens** (`0-9a-fA-F`) — flagged when entropy ≥ 3.0 bits/symbol and length ≥ 20.
-- **Alphanumeric tokens** — flagged when entropy ≥ 3.5 bits/symbol and length ≥ 32.
+### 2.5 Entropy-Based Detection (Arbitrary-Format Secrets)
+Detects secrets without known prefixes using **Shannon Entropy** (the algorithm used by `gitleaks`, `truffleHog`, and `detect-secrets`), active when confidence threshold `≤ 0.70` (i.e., `lenient` mode):
+- **Hex-like tokens** (`0-9a-fA-F`) — flagged when entropy `> 3.0` bits/symbol and length `≥ 20`.
+- **Base64-like tokens** (`A-Za-z0-9+/=_-`) — flagged when entropy `≥ 4.5` bits/symbol and length `≥ 20`.
+- **Alphanumeric tokens** (`A-Za-z0-9`) — flagged when entropy `> 3.5` bits/symbol and length `≥ 32`.
 - This catches arbitrary-format secrets like `sk38vksnvw452jf...` even without a recognizable prefix.
 
 ---
@@ -111,10 +119,7 @@ Deletes the sensitive token entirely.
 The sanitizer must be inserted **immediately after Teams scraping and before prompt construction**.
 
 ```
-Current Flow:
-  Scrape Teams → Read messages.txt → Build Prompt → Send to LLM
-
-New Flow:
+Pipeline Flow:
   Scrape Teams → Read messages.txt → Sanitize → Build Prompt → Send to LLM
 ```
 
@@ -163,17 +168,15 @@ Every pattern carries a `confidence` score (0.0–1.0). The sanitizer compares t
 | `lenient` | 0.50 | Broad coverage; higher false positive risk. |
 
 ### 6.2 Allowlist & Denylist
-- **Allowlist (`SANITIZATION_ALLOWLIST`):** Comma-separated strings that are **never** redacted (e.g., `support@tmasolutions.com`, `Project Phoenix` if publicly known).
-- **Denylist (`SANITIZATION_DENYLIST`):** Comma-separated strings that are **always** redacted, even if confidence is marginal.
+- **Allowlist (`SANITIZATION_ALLOWLIST`):** Implemented. Comma-separated strings that are **never** redacted (e.g., `support@tmasolutions.com`, `Project Phoenix` if publicly known).
+- **Denylist (`SANITIZATION_DENYLIST`):** *(Planned — not yet implemented)* Comma-separated strings that are **always** redacted, even if confidence is marginal.
 
 ### 6.3 Contextual Exclusion
-- Skip double-redaction if a span has already been replaced.
+- Overlap deduplication skips redundant/double redactions (keeping higher confidence, then shorter span).
 - If NER is enabled in a future phase, exclude entities that match configured HR people (names are expected in daily reports).
 
-### 6.4 Audit Mode
-Set `SANITIZATION_MODE=audit` to wrap redactions in HTML comments instead of replacing them:
-- Output: `"Email john<!--REDACTED:john@example.com-->@example.com"`
-- Enables manual review without blocking the pipeline.
+### 6.4 Audit Mode *(Planned — not yet implemented)*
+Currently, `SANITIZATION_MODE=audit` falls back to `balanced` (`0.75` threshold) and performs standard `[REDACTED_*]` replacement; all detections are already logged to `app-data/sanitization-report.json`. A future non-destructive mode may wrap findings in HTML comments (e.g., `<!--REDACTED:...-->`) instead of replacing them.
 
 ### 6.5 Iterative Tuning
 - Review `sanitization-report.json` weekly.
@@ -184,22 +187,22 @@ Set `SANITIZATION_MODE=audit` to wrap redactions in HTML comments instead of rep
 
 ## 7. Implementation Plan
 
-### Phase 1 — Foundation: Regex + Keywords
-1. Implement `src/utils/sanitize.js` with built-in pattern library.
-2. Integrate into `index.js` between `messages.txt` read and `buildPrompt`.
-3. Add `.env` variables: `SANITIZATION_MODE`, `SENSITIVE_KEYWORDS`, `SANITIZATION_ALLOWLIST`.
-4. Write unit tests in `src/tests/test-sanitize.js`.
+### Phase 1 — Foundation: Regex + Keywords *(Implemented)*
+1. Implemented `src/utils/sanitize.js` with built-in pattern library and Luhn validation.
+2. Integrated into `index.js` between `messages.txt` read and `buildPrompt`.
+3. Added `.env` variables: `SANITIZATION_MODE`, `SENSITIVE_KEYWORDS`, `SANITIZATION_ALLOWLIST`.
+4. Added unit tests in `src/tests/test-sanitize.js`.
 
-### Phase 2 — Observability
-1. Implement report logging (`sanitization-report.json`).
-2. Add audit mode for non-destructive review.
+### Phase 2 — Observability *(Implemented)*
+1. Implemented JSON audit report logging (`app-data/sanitization-report.json`).
+2. *(Planned)* Non-destructive `audit` mode (`<!--REDACTED:...-->` wrapping) and `SANITIZATION_DENYLIST`.
 
-### Phase 3 — Advanced Detection
+### Phase 3 — Advanced Detection *(Planned)*
 1. Evaluate lightweight JS NER or secrets libraries.
 2. Add optional `NER_ENABLED` flag.
 3. Benchmark latency impact (<10 ms target).
 
-### Phase 4 — Continuous Improvement
+### Phase 4 — Continuous Improvement *(Ongoing)*
 1. Establish a bi-weekly review cadence for sanitization logs.
 2. Update regexes and keyword list based on production findings.
 

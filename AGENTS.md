@@ -8,7 +8,7 @@ Guidance for coding agents working in this repository.
 
 | Goal | Entry Point | Key Files |
 |------|-------------|-----------|
-| **Run full pipeline** | `./run.sh` or `node index.js` | `index.js` → `src/services/ms-team.js` → `src/utils/sanitize.js` → `src/templates/prompt-template.js` → AI engine → `src/services/send-mail.js` |
+| **Run full pipeline** | `./run.sh` or `node index.js` | `index.js` → `src/services/ms-team.js` → `src/utils/sanitize.js` → `src/templates/prompt-template.js` → `src/services/cohere.js` → `src/templates/render-report.js` → `src/services/send-mail.js` |
 | **Notify-only (Teams reminder)** | `./run.sh --notify` or `node index.js --notify` | `index.js` → `src/services/ms-team.js:sendReminder()` |
 | **Run offline tests** | `npm test` | `src/tests/test-sanitize.js`, `test-render-report.js`, `test-prompt-template.js` |
 | **Test Cohere API** | `node src/tests/cohere-test.js` | `src/tests/cohere-test.js` → `src/services/cohere.js` |
@@ -66,18 +66,21 @@ ai-report/
 │   │   └── artifact-template.html # HTML wrapper with {{PLACEHOLDERS}} filled by render-report.js
 │   ├── utils/
 │   │   ├── index.js            # Browser lock cleanup, date/week/sprint/report-title helpers
-│   │   └── sanitize.js         # Regex + Shannon-entropy sanitization, modes/allowlist/keywords, audit report
+│   │   ├── env-loader.js       # Loads .env or ENV_FILE via dotenv
+│   │   ├── sanitize.js         # Regex + Shannon-entropy sanitization, modes/allowlist/keywords, audit report
+│   │   └── debug.js            # Conditional debug logging (DEBUG=true|1)
 │   └── tests/
 │       ├── test-sanitize.js    # Sanitization unit tests (npm test)
 │       ├── test-render-report.js # Renderer/JSON-parsing unit tests (npm test)
 │       ├── test-prompt-template.js # Prompt builder unit tests (npm test)
-│       ├── cohere-test.js      # Cohere API integration test (requires COHERE_API_KEY)
+│       ├── cohere-test.js      # Cohere report JSON integration test (requires COHERE_API_KEY)
+│       ├── test-reminder.js    # Cohere reminder integration test (requires COHERE_API_KEY)
 │       └── test-mail.js        # Mail send test
 ├── docs/
 │   └── sanitization-spec.md    # Detailed sanitization design/spec
 ├── app-data/                   # Runtime artifacts (gitignored): messages.json, messages.txt, prompt_sent.txt, report_*.html, sanitization-report.json
 ├── teams-profile/              # Persistent Teams browser profile (gitignored, sensitive)
-├── user-data/                  # Persistent AI browser profiles (gitignored, sensitive)
+├── user-data/                  # Legacy AI browser profiles (unused; gitignored)
 └── .zimbra-session/            # Persistent Zimbra session (gitignored, sensitive)
 ```
 
@@ -88,12 +91,13 @@ ai-report/
 Copy from `.env.sample`. Important variables:
 
 - **Teams/scraping:** `MS_TEAM_GROUP_NAME`, `ADDITIONAL_MS_TEAM_GROUP_NAME`, `MAX_CHAT_SCROLL_UP`, `FORCE_HARD_RELOAD`.
-- **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` expected by utils), `PROJECT_END_DATE` (optional end date for the report header "Project Period"), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
-- **Cohere (only engine):** `COHERE_API_KEY` (required), optional `COHERE_MODEL` (default `command-a-03-2025`).
-- **Email/Zimbra:** `ZIMBRA_URL`, `EMAIL_USER`, `EMAIL_PASS`, `TO_RECIPIENTS`, `CC_RECIPIENTS`.
+- **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` or `YYYY-MM-DD`, required for sprint/week calc), `PROJECT_END_DATE` (optional end date for the report header "Project Period" and progress bar; defaults to `N/A`), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
+- **Cohere (only engine):** `COHERE_API_KEY` (required; `COHERE_APIKEY` alias also accepted), optional `COHERE_MODEL` (default `command-a-03-2025`).
+- **Email/Zimbra:** `ZIMBRA_URL` (defaults to `https://webmail.tma.com.vn`), `EMAIL_USER`, `EMAIL_PASS`, `TO_RECIPIENTS`, `CC_RECIPIENTS`.
 - **HR/prompt:** `HR_FIXED_PEOPLE` (`Name:Role:MaxEffort:Billable` entries), `HR_CONDITIONAL_PEOPLE` (`Name:Role:MaxEffort[:Billable]` entries, Billable optional).
-- **Sanitization:** `SANITIZATION_MODE` (`strict|balanced|lenient|audit`), `SENSITIVE_KEYWORDS`, `SANITIZATION_ALLOWLIST`.
+- **Sanitization:** `SANITIZATION_MODE` (`strict|balanced|lenient`, default `balanced`), `SENSITIVE_KEYWORDS`, `SANITIZATION_ALLOWLIST`.
 - **KakaoTalk:** `KAKAO_TALK_GROUP_NAME` (used by `kakao-talk.sh`).
+- **Misc/CLI:** `ENV_FILE` (or `./run.sh --env-file <path>` / `-e <path>`), `PLAYWRIGHT_SLOWMO` (default `300`), `DEBUG` (`true` or `1` for `send-mail.js` debug logs).
 
 > **Do not commit** `.env`, browser profiles/session dirs, or generated `app-data` contents containing real messages/reports.
 
@@ -109,7 +113,8 @@ Copy from `.env.sample`. Important variables:
 | `./run.sh --notify` | Notify-only: sends Teams reminder, exits |
 | `node index.js --notify` | Notify-only (Node only) |
 | `npm test` | Run offline unit tests: sanitization, report renderer, prompt builder |
-| `node src/tests/cohere-test.js` | Test Cohere `generateReportData()` (requires `COHERE_API_KEY`, makes real calls) |
+| `node src/tests/cohere-test.js` | Test Cohere `generateReportData()` (requires `COHERE_API_KEY`, makes a real call) |
+| `node src/tests/test-reminder.js` | Test Cohere `generateReminderMessage()` (requires `COHERE_API_KEY`, makes a real call) |
 | `node src/tests/test-mail.js` | Quick mail send test |
 
 > **No lint/build/typecheck scripts** are defined in `package.json`.
@@ -119,9 +124,9 @@ Copy from `.env.sample`. Important variables:
 ## Code Conventions
 
 - **Module system:** CommonJS (`"type": "commonjs"` in `package.json`). Use `require`/`module.exports` exclusively.
-- **Error handling:** Services log concise reasons; never dump full request/response bodies. Pipeline exits with `process.exit(1)` on failure (see `index.js:114-119`).
+- **Error handling:** Services log concise reasons; never dump full request/response bodies. Pipeline exits with `process.exit(1)` on failure (see `index.js:49,118-123,132-137`).
 - **Async/await:** All service entry points are `async` functions returning `Promise`.
-- **Environment access:** Always via `process.env` (loaded by `dotenv` in `index.js` and `run.sh`).
+- **Environment access:** Always via `process.env` (loaded by `src/utils/env-loader.js` and `run.sh`; supports `ENV_FILE`).
 - **File paths:** Use `path.join(__dirname, ...)` for repo-relative paths.
 - **Logging:** Prefix with emoji for quick scanning: `🚀` start, `✅` success, `❌` error, `📧` email, `🔍` debug.
 - **No hardcoded secrets:** All credentials via `.env` only.
@@ -137,7 +142,7 @@ Copy from `.env.sample`. Important variables:
 | `.env` | Contains secrets; gitignored |
 | `.env*` (except `.env.sample`) | Local overrides; gitignored |
 | `teams-profile/` | Persistent Teams session (cookies, auth); gitignored, sensitive |
-| `user-data/` | Persistent AI browser sessions; gitignored, sensitive |
+| `user-data/` | Legacy AI browser profiles (unused); gitignored |
 | `.zimbra-session/` | Persistent Zimbra session; gitignored, sensitive |
 | `app-data/` | Runtime output (messages, reports, screenshots); gitignored |
 | `node_modules/` | Dependencies; gitignored |

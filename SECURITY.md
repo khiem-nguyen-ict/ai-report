@@ -2,20 +2,20 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Security updates are provided for the latest release on the `master` branch:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+| 1.x     | :white_check_mark: |
+| < 1.0   | :x:                |
 
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+Please report security vulnerabilities privately rather than opening a public issue:
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+- **Email:** [nguyenthanhkhiemvn@gmail.com](mailto:nguyenthanhkhiemvn@gmail.com)
+- **GitHub:** Open a private Security Advisory on the repository if enabled.
+
+When reporting, include steps to reproduce and the affected component (e.g., `src/utils/sanitize.js`, `src/services/`). **Do not attach** `.env` files, API keys, `teams-profile/`, `.zimbra-session/`, or raw `app-data/` message logs.
+
+You can expect an acknowledgment within 3 business days and status updates as the fix is evaluated and released.
