@@ -34,18 +34,28 @@ const hrConditionalPeople = (process.env.HR_CONDITIONAL_PEOPLE || "")
 
 function buildStep4Text() {
   let text = "STEP 4 — Human Resources. Return entries in `humanResources` with fields: name, role, billable (boolean), effort (0-100).\n";
+  text += "1. Roster & Hard Caps (these are STRICT MAXIMUMS, NOT default or target values):\n";
   text += "- Fixed people (always included regardless of daily log):\n";
   for (const p of hrFixedPeople) {
     const billableLabel = p.billable ? "true" : "false";
-    text += `    • ${p.name} — ${p.role}, billable = ${billableLabel}, Effort not more than ${p.maxEffort}%\n`;
+    text += `    • ${p.name} — ${p.role}, billable = ${billableLabel}, maxEffort = ${p.maxEffort}%\n`;
   }
   text += "- Conditional people (only appear if found in the log):\n";
   for (const p of hrConditionalPeople) {
     const billableLabel = p.billable ? "true" : "false";
-    text += `    • If "${p.name}" exists, Role is always "${p.role}", billable = ${billableLabel}, Effort not more than ${p.maxEffort}%\n`;
+    text += `    • If "${p.name}" exists, Role is always "${p.role}", billable = ${billableLabel}, maxEffort = ${p.maxEffort}%\n`;
   }
-  text += "- Flexible people (anyone found in the daily log but not listed above): include them. Assign a Role based on context (default: AI Developer). Effort is calculated from chat volume, proactiveness, and task complexity visible in the log. These people have billable = false.\n";
-  text += "- Effort: calculated from chat volume, proactiveness, and task complexity visible in the log.\n";
+  text += "2. Effort Scoring Rubric (evaluate ONLY from observable work evidence in the daily log — do NOT assume higher effort based on job title or seniority):\n";
+  text += "- Casual chat only / no work-related content: 5% - 10%\n";
+  text += "- Brief coordination, scheduling, or 1-2 short work replies (no formal daily report): 10% - 20%\n";
+  text += "- Active technical discussion, reviewing, or partial task updates: 25% - 45%\n";
+  text += "- Full daily report with moderate hands-on tasks: 50% - 75%\n";
+  text += "- Full daily report with heavy, complex technical deliverables / multiple tasks completed: 80% - 100%\n";
+
+  text += "Rules for Effort Calculation:\n";
+  text += "- First, score the person using the Rubric above based solely on their work output in the log.\n";
+  text += "- Second, cap the final integer at their `maxEffort` (`min(rubricScore, maxEffort)`).\n";
+  text += "- Never assign `maxEffort` unless the person's actual daily log activity strictly meets the highest tier of the rubric.\n";
   text += "- Do NOT include any Effort Rationale or explanation field.";
   return text;
 }
