@@ -260,7 +260,7 @@ function renderReportHtml(reportData, meta = {}) {
 
   const projectStart = formatDisplayDate(process.env.PROJECT_START_DATE ?? reportDate);
   const projectEnd = formatDisplayDate(process.env.PROJECT_END_DATE ?? "N/A");
-  const projectPeriod = `${projectStart} - ${projectEnd}`;
+  const projectPeriod = `${projectStart} → ${projectEnd}`;
 
   let sprintNo = "Err";
   let weekNo = "Err";
