@@ -1,6 +1,40 @@
 # AI Report Generator
 
-An automated system that scrapes messages from Microsoft Teams, processes them with AI (Cohere), generates HTML reports, and sends them via email.
+**AI Report Generator** — an automated daily status reporting engine built for Project Managers. Scrape Microsoft Teams conversations, let Cohere AI summarize them into a polished branded HTML report, and deliver it straight to stakeholders via email. PMs love it because it turns noisy chat threads into clean, decision-ready updates with zero manual copy-pasting: no missed action items, no weekend admin, and a consistent audit trail for every project week.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Microsoft Teams<br/>scrape messages] --> B[Sanitize<br/>redact PII / secrets / keywords]
+    B --> C[Build Prompt<br/>JSON-schema request]
+    C --> D[Cohere LLM<br/>generate report JSON]
+    D --> E[Render HTML<br/>branded report + validation]
+    E --> F[Send Email<br/>Zimbra Classic webmail]
+    F -.-> G[KakaoTalk<br/>optional macOS group message]
+
+    classDef scrape fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef sanitize fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef prompt fill:#f5f5f5,stroke:#424242,stroke-width:2px
+    classDef llm fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef render fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef email fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    classDef kakao fill:#e0f7fa,stroke:#006064,stroke-width:2px,stroke-dasharray: 5 5
+
+    class A scrape
+    class B sanitize
+    class C prompt
+    class D llm
+    class E render
+    class F email
+    class G kakao
+
+    style G stroke-dasharray: 5 5
+    linkStyle 5 stroke:#006064,stroke-dasharray: 5 5
+```
+
+> **Pipeline:** `MS Teams → Sanitize → Build Prompt → Cohere LLM → Render HTML → Send Email`  
+> `--notify` mode skips report generation and sends a Cohere-generated PM reminder to Teams only. KakaoTalk is macOS-only and optional (runs after the Node pipeline via `run.sh`).
 
 ## Project Structure
 
