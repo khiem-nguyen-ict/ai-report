@@ -96,20 +96,20 @@ body {
 /* ── Task list ── */
 .task-list {
   counter-reset: task-counter;
-  list-style: none;
-  padding-left: 0;
+  margin-left: 22px;
 }
 
 .task-list>li {
   counter-increment: task-counter;
-  padding: 8px 0 8px 8px;
-  margin-left: 36px;
-  border-bottom: 1px solid #dde3ed;
   position: relative;
 }
 
-.task-list>li:last-child {
-  border-bottom: none;
+.task-category,
+.task-list>li {
+  font-weight: 700;
+  color: #279dd8;
+  margin-bottom: 6px;
+  font-size: 15.5px;
 }
 
 .task-category,
@@ -193,7 +193,7 @@ body {
 }
 
 .action-list li {
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   font-size: 15px;
 }
 
