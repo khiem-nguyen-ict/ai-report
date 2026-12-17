@@ -6,6 +6,18 @@ set -e
 # 🔥 Ensure consistent PATH (Terminal + Automator)
 export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
+# 🔥 Prefer a working Node.js when the Homebrew node is broken
+# (Homebrew node can fail with "dyld: Library not loaded ... libllhttp"
+#  after an llhttp upgrade; nvm's node is typically unaffected.)
+if [[ -d "$HOME/.nvm/versions/node" ]]; then
+    shopt -s nullglob
+    nvm_bins=("$HOME/.nvm/versions/node"/*/bin)
+    shopt -u nullglob
+    if [[ ${#nvm_bins[@]} -gt 0 && -x "${nvm_bins[0]}/node" ]]; then
+        export PATH="${nvm_bins[0]}:$PATH"
+    fi
+fi
+
 # 🔥 Resolve script directory reliably (works in Automator too)
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
