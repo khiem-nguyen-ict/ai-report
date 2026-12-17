@@ -1,4 +1,8 @@
 const assert = require("node:assert");
+
+// Pin the default display format so .env cannot change test results.
+process.env.DISPLAY_DATE_FORMAT = "DD/MM/YYYY";
+
 const {
   renderReportHtml,
   normalizeReportData,
@@ -201,11 +205,11 @@ test("renderReportHtml avoids static inline styles in favor of brand CSS classes
 test("renderReportHtml renders badge, task, effort bar and footer", () => {
   const html = renderReportHtml(sample, meta);
   assert.ok(html.includes("badge-yellow"));
-  assert.ok(html.includes("Set up CI (On-Going). Expected: 2026-11-20"));
+  assert.ok(html.includes("Set up CI <b>(On-Going). Expected: 20/11/2026</b>"));
   assert.ok(html.includes('style="width:80%"'));
   assert.ok(html.includes("billable"));
   assert.ok(/Prepared by <strong>Khiem<\/strong>/.test(html));
-  assert.ok(html.includes("2026-11-11"));
+  assert.ok(html.includes("11/11/2026"));
   assert.ok(html.includes("Acme"));
   assert.ok(html.includes("Globex"));
 });
@@ -291,8 +295,8 @@ test("renderReportHtml renders progress bar with computed percent", () => {
       reportDate: "2026-01-06",
     });
     assert.ok(html.includes('style="width:56%"'));
-    assert.ok(html.includes("2026/01/01 → 2026/01/06"));
-    assert.ok(html.includes("→ 2026/01/10"));
+    assert.ok(html.includes("01/01/2026 → 06/01/2026"));
+    assert.ok(html.includes("→ 10/01/2026"));
     assert.ok(html.includes("progress-bar"));
   } finally {
     if (prevStart === undefined) delete process.env.PROJECT_START_DATE;
@@ -325,10 +329,92 @@ test("renderReportHtml renders dashes when start date is missing", () => {
   try {
     const html = renderReportHtml(sample, meta);
     assert.ok(html.includes("div class=\"progress-bar\""));
-    assert.ok(html.includes("- → 2026/11/11"));
+    assert.ok(html.includes("- → 11/11/2026"));
     assert.ok(html.includes("→ N/A"));
   } finally {
     if (prevStart !== undefined) process.env.PROJECT_START_DATE = prevStart;
     if (prevEnd !== undefined) process.env.PROJECT_END_DATE = prevEnd;
+  }
+});
+
+// ── Display format ──────────────────────────────────────────────────────────
+test("renderReportHtml honors DISPLAY_DATE_FORMAT override", () => {
+  process.env.DISPLAY_DATE_FORMAT = "MM/DD/YYYY";
+  try {
+    const html = renderReportHtml(sample, { ...meta, reportDate: "2026-12-03" });
+    assert.ok(html.includes("12/03/2026")); // header/footer report date
+    assert.ok(html.includes("11/20/2026")); // task expected date
+  } finally {
+    process.env.DISPLAY_DATE_FORMAT = "DD/MM/YYYY";
+  }
+});
+
+test("renderReportHtml passes non-date expected dates through unchanged", () => {
+  const html = renderReportHtml(
+    {
+      ...sample,
+      taskGroups: [
+        {
+          category: "Infra",
+          items: [
+            { description: "Ship soon", status: "On-Going", expectedDate: "soon" },
+            { description: "TBD", status: "On-Going", expectedDate: "N/A" },
+          ],
+        },
+      ],
+    },
+    meta,
+  );
+  assert.ok(html.includes("<b>(On-Going). Expected: soon</b>"));
+  assert.ok(html.includes("<b>(On-Going). Expected: N/A</b>"));
+});
+
+// ── Shared date formatter (utils) ───────────────────────────────────────────
+const { formatDisplayDate, getReportTitle } = require("../utils");
+
+test("formatDisplayDate applies configured tokens", () => {
+  assert.strictEqual(formatDisplayDate("2026-11-20"), "20/11/2026");
+  assert.strictEqual(formatDisplayDate("2026-11-20", "DD-MM-YYYY"), "20-11-2026");
+  assert.strictEqual(
+    formatDisplayDate("2026-11-20", "YYYY.MM.DD"),
+    "2026.11.20",
+  );
+  assert.strictEqual(formatDisplayDate("2026-11-20", "DD/MM/YY"), "20/11/26");
+  assert.strictEqual(formatDisplayDate(new Date(2026, 10, 20)), "20/11/2026");
+});
+
+test("formatDisplayDate ignores invalid formats and non-date input", () => {
+  process.env.DISPLAY_DATE_FORMAT = "not-a-format";
+  try {
+    assert.strictEqual(formatDisplayDate("2026-11-20"), "20/11/2026");
+  } finally {
+    process.env.DISPLAY_DATE_FORMAT = "DD/MM/YYYY";
+  }
+  assert.strictEqual(formatDisplayDate("soon"), "soon");
+  assert.strictEqual(formatDisplayDate(""), "");
+});
+
+test("getReportTitle formats the report date in the email subject", () => {
+  const keys = [
+    "COMPANY",
+    "CLIENT",
+    "PROJECT",
+    "PROJECT_START_DATE",
+    "DISPLAY_DATE_FORMAT",
+  ];
+  const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  process.env.COMPANY = "Acme";
+  process.env.CLIENT = "Globex";
+  process.env.PROJECT = "Project X";
+  process.env.PROJECT_START_DATE = "2026-01-01";
+  process.env.DISPLAY_DATE_FORMAT = "DD/MM/YYYY";
+  try {
+    const title = getReportTitle("2026-11-11");
+    assert.ok(title.includes("Daily Report on 11/11/2026"));
+  } finally {
+    for (const key of keys) {
+      if (prev[key] === undefined) delete process.env[key];
+      else process.env[key] = prev[key];
+    }
   }
 });

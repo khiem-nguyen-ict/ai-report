@@ -57,7 +57,12 @@ test("isHighEntropy accepts long random hex strings", () => {
 });
 
 test("isHighEntropy accepts alphanumeric random strings >= 32 chars", () => {
-  const alpha = crypto.randomBytes(24).toString("base64url") + "extra";
+  const alphabet =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const alpha = Array.from(
+    { length: 48 },
+    () => alphabet[crypto.randomInt(alphabet.length)],
+  ).join("");
   assert.ok(alpha.length >= 32);
   assert.ok(isHighEntropy(alpha, 32));
 });

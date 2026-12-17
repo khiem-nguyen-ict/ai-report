@@ -204,6 +204,7 @@ This enables manual review and continuous improvement of detection rules.
     PROJECT=Your Project Name
     PROJECT_START_DATE=2026/01/01
     PROJECT_END_DATE=2026/12/31
+    DISPLAY_DATE_FORMAT=DD/MM/YYYY
     START_SPRINT=1
     START_WEEK=1
     NUMBER_OF_WEEKS_PER_SPRINT=2
@@ -340,6 +341,7 @@ The application will:
 | `PROJECT` | Project name used in report title | No |
 | `PROJECT_START_DATE` | Project start date (`yyyy/mm/dd` or `YYYY-MM-DD`) for sprint/week calculation and progress bar | Yes |
 | `PROJECT_END_DATE` | Project end date (`yyyy/mm/dd` or `YYYY-MM-DD`) used for the report header "Project Period" and progress bar (defaults to `N/A` when unset) | No |
+| `DISPLAY_DATE_FORMAT` | Display format for dates in the report header, footer, project period, progress bar, task expected dates, and email subject using `YYYY`/`YY`/`MM`/`DD` tokens (default: `DD/MM/YYYY`); display only, does not affect parsing of `PROJECT_START_DATE`/`PROJECT_END_DATE` | No |
 | `START_SPRINT` | Starting sprint number | No |
 | `START_WEEK` | Starting week number | No |
 | `NUMBER_OF_WEEKS_PER_SPRINT` | Weeks per sprint | No |

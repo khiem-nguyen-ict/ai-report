@@ -91,7 +91,7 @@ ai-report/
 Copy from `.env.sample`. Important variables:
 
 - **Teams/scraping:** `MS_TEAM_GROUP_NAME`, `ADDITIONAL_MS_TEAM_GROUP_NAME`, `MAX_CHAT_SCROLL_UP`, `FORCE_HARD_RELOAD`.
-- **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` or `YYYY-MM-DD`, required for sprint/week calc), `PROJECT_END_DATE` (optional end date for the report header "Project Period" and progress bar; defaults to `N/A`), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
+- **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` or `YYYY-MM-DD`, required for sprint/week calc), `PROJECT_END_DATE` (optional end date for the report header "Project Period" and progress bar; defaults to `N/A`), `DISPLAY_DATE_FORMAT` (default `DD/MM/YYYY`, display-only via `YYYY`/`YY`/`MM`/`DD` tokens), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
 - **Cohere (only engine):** `COHERE_API_KEY` (required; `COHERE_APIKEY` alias also accepted), optional `COHERE_MODEL` (default `command-a-03-2025`).
 - **Email/Zimbra:** `ZIMBRA_URL` (defaults to `https://webmail.tma.com.vn`), `EMAIL_USER`, `EMAIL_PASS`, `TO_RECIPIENTS`, `CC_RECIPIENTS`.
 - **HR/prompt:** `HR_FIXED_PEOPLE` (`Name:Role:MaxEffort:Billable` entries), `HR_CONDITIONAL_PEOPLE` (`Name:Role:MaxEffort[:Billable]` entries, Billable optional).

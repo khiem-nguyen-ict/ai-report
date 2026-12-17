@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { getCurrentWeekAndSprint } = require("../utils");
+const { getCurrentWeekAndSprint, formatDisplayDate } = require("../utils");
 
 const ARTIFACT_TEMPLATE_PATH = path.join(__dirname, "artifact-template.html");
 const BRAND_CSS_PATH = path.join(__dirname, "brand.css");
@@ -12,16 +12,6 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-function formatDisplayDate(input) {
-  if (!input) return "";
-  const d = new Date(input);
-  if (isNaN(d.getTime())) return String(input);
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}/${mm}/${dd}`;
 }
 
 function parseStrictDate(value) {
@@ -199,9 +189,11 @@ function renderTaskProgress(taskGroups) {
     parts.push('    <ul class="sub-list">');
     for (const item of group.items) {
       const suffixParts = [`(${item.status})`];
-      if (item.expectedDate) suffixParts.push(`Expected: ${item.expectedDate}`);
+      if (item.expectedDate) {
+        suffixParts.push(`Expected: ${formatDisplayDate(item.expectedDate)}`);
+      }
       parts.push(
-        `      <li>${escapeHtml(item.description)} ${escapeHtml(suffixParts.join(". "))}</li>`
+        `      <li>${escapeHtml(item.description)} <b>${escapeHtml(suffixParts.join(". "))}</b></li>`
       );
     }
     parts.push("    </ul>");
@@ -293,7 +285,7 @@ function renderReportHtml(reportData, meta = {}) {
     COMPANY: escapeHtml(company),
     CLIENT: escapeHtml(client),
     AUTHOR: escapeHtml(author),
-    REPORT_DATE: escapeHtml(reportDate),
+    REPORT_DATE: escapeHtml(formatDisplayDate(reportDate)),
     PROJECT_PERIOD: escapeHtml(projectPeriod),
     SPRINT_NO: escapeHtml(sprintNo),
     WEEK_NO: escapeHtml(weekNo),
