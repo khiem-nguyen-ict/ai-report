@@ -42,11 +42,11 @@ test("buildPrompt requests JSON and does not embed CSS/HTML templates", () => {
 
 test("buildPrompt renders fixed and conditional HR people from env", () => {
   const prompt = buildPrompt("2026/11/11", "log");
-  assert.ok(prompt.includes("Alice — Lead, billable = true, Effort not more than 90%"));
-  assert.ok(prompt.includes("Bob — Dev, billable = false, Effort not more than 50%"));
-  assert.ok(prompt.includes('If "Carol" exists, Role is always "Advisor", billable = false, Effort not more than 10%'));
-  assert.ok(prompt.includes('If "David" exists, Role is always "Designer", billable = true, Effort not more than 20%'));
-  assert.ok(prompt.includes('If "Eve" exists, Role is always "QA", billable = false, Effort not more than 15%'));
+  assert.ok(prompt.includes("Alice — Lead, billable = true, maxEffort = 90%"));
+  assert.ok(prompt.includes("Bob — Dev, billable = false, maxEffort = 50%"));
+  assert.ok(prompt.includes('If "Carol" exists, Role is always "Advisor", billable = false, maxEffort = 10%'));
+  assert.ok(prompt.includes('If "David" exists, Role is always "Designer", billable = true, maxEffort = 20%'));
+  assert.ok(prompt.includes('If "Eve" exists, Role is always "QA", billable = false, maxEffort = 15%'));
 });
 
 test("buildPrompt does not expand `$` sequences from the chat log", () => {
