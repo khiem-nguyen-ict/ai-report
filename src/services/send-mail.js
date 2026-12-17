@@ -711,7 +711,7 @@ async function run(emailSubject, reportFile) {
     console.log(`🌐 Opening: ${CONFIG.zimbraUrl}`);
     await page.goto(CONFIG.zimbraUrl, {
       waitUntil: "domcontentloaded",
-      timeout: 30000,
+      timeout: 60000 * 5, // 5 minutes
     });
     await page.waitForTimeout(2000);
 

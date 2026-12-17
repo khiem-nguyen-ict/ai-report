@@ -99,6 +99,64 @@ function getCurrentWeekAndSprint(inputDate = new Date()) {
   return { week, sprint };
 }
 
+const DEFAULT_DISPLAY_DATE_FORMAT = "DD/MM/YYYY";
+const DISPLAY_DATE_TOKEN_PATTERN = /YYYY|YY|MM|DD/;
+
+/** Resolve the configured display format, falling back to the default. */
+function resolveDisplayDateFormat(format) {
+  const value = String(format ?? process.env.DISPLAY_DATE_FORMAT ?? "").trim();
+  if (!DISPLAY_DATE_TOKEN_PATTERN.test(value)) {
+    return DEFAULT_DISPLAY_DATE_FORMAT;
+  }
+  return value;
+}
+
+/**
+ * Format a date for display using YYYY/YY/MM/DD tokens.
+ * Non-date input is returned unchanged, so LLM free text such as "soon"
+ * passes through safely.
+ */
+function formatDisplayDate(input, format) {
+  if (input == null || input === "") return "";
+  let date;
+  if (input instanceof Date) {
+    date = Number.isNaN(input.getTime()) ? null : input;
+  } else {
+    const raw = String(input).trim();
+    if (!raw) return "";
+    // Parse bare dates as local midnight so ISO date-only strings do not
+    // shift a day in timezones behind UTC.
+    const dateOnly = raw.match(/^(\d{4})[-/](\d{2})[-/](\d{2})$/);
+    if (dateOnly) {
+      const year = Number(dateOnly[1]);
+      const month = Number(dateOnly[2]);
+      const day = Number(dateOnly[3]);
+      const parsed = new Date(year, month - 1, day);
+      date =
+        parsed.getFullYear() === year &&
+        parsed.getMonth() === month - 1 &&
+        parsed.getDate() === day
+          ? parsed
+          : null;
+    } else {
+      date = new Date(raw);
+      if (Number.isNaN(date.getTime())) date = null;
+    }
+  }
+  if (!date) return String(input);
+
+  const fmt = resolveDisplayDateFormat(format);
+  const year = String(date.getFullYear());
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return fmt
+    .replace(/YYYY/g, year)
+    .replace(/YY/g, year.slice(-2))
+    .replace(/MM/g, month)
+    .replace(/DD/g, day);
+}
+
 /** Current local weekday name, e.g. "Thursday". */
 function getCurrentDayOfWeek() {
   return new Date().toLocaleDateString("en-US", { weekday: "long" });
@@ -106,12 +164,13 @@ function getCurrentDayOfWeek() {
 
 function getReportTitle(date = new Date()) {
   const r = getCurrentWeekAndSprint(date);
-  return `[${process.env.COMPANY}][${process.env.CLIENT}] ${process.env.PROJECT} - Daily Report on ${date} - Week #${r.week}, Sprint #${r.sprint}`;
+  return `[${process.env.COMPANY}][${process.env.CLIENT}] ${process.env.PROJECT} - Daily Report on ${formatDisplayDate(date)} - Week #${r.week}, Sprint #${r.sprint}`;
 }
 
 module.exports = {
   cleanupStaleBrowserFiles,
   extractLastDateFromMessages,
+  formatDisplayDate,
   getCurrentWeekAndSprint,
   getReportTitle,
   getCurrentDayOfWeek,
