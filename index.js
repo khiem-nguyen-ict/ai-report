@@ -123,7 +123,7 @@ async function main(notifyOnly = false) {
   }
   console.log(`✅ Report validated as HTML: ${reportFilename}`);
 
-  const { run } = require("./src/services/send-mail");
+  const { run } = require("./src/services/zimbra-send-mail");
   await run(emailSubject, reportFilename);
 }
 

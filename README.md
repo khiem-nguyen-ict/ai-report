@@ -330,7 +330,7 @@ The application will:
 | `MAX_CHAT_SCROLL_UP` | Maximum scroll ups to load messages (default: 5) | No |
 | `PLAYWRIGHT_SLOWMO` | Slow down Playwright actions (ms, default: 300) | No |
 | `FORCE_HARD_RELOAD` | Set to `"true"` to clear Chromium's browser cache and perform a cache-bypassed reload of Teams after the shell appears. Preserves the saved login session (cookies/IndexedDB); only clears stale cached resources that can cause intermittent missing messages in the virtualized message list. | No |
-| `ZIMBRA_URL` | Zimbra Classic webmail URL (defaults to `https://webmail.tma.com.vn`) | No |
+| `ZIMBRA_URL` | Zimbra Classic webmail URL. Optional; email send is skipped when unset or blank, and the pipeline completes without sending. | No |
 | `FROM_NAME` | Sender display name | Yes |
 | `EMAIL_USER` | Email username for auto-filling Zimbra login | No |
 | `EMAIL_PASS` | Email password/app password for auto-filling Zimbra login | No |
@@ -351,7 +351,7 @@ The application will:
 | `SENSITIVE_KEYWORDS` | Comma-separated project-sensitive keywords to redact | No |
 | `SANITIZATION_ALLOWLIST` | Comma-separated strings to never redact | No |
 | `KAKAO_TALK_GROUP_NAME` | Target KakaoTalk group name (macOS `kakao-talk.sh` only) | No |
-| `DEBUG` | Set to `"true"` or `"1"` to enable verbose debug logging in `send-mail.js` | No |
+| `DEBUG` | Set to `"true"` or `"1"` to enable verbose debug logging in `zimbra-send-mail.js` | No |
 
 ## Dependencies
 
@@ -393,11 +393,12 @@ The application will:
 - Throws on a missing key, an empty prompt, an empty response, or a failed request
 - See [Cohere free API limitations](#cohere-freetrial-api-limitations) before relying on a trial key
 
-### Email Delivery (`src/services/send-mail.js`)
+### Email Delivery (`src/services/zimbra-send-mail.js`)
 - Sends the generated HTML report through Zimbra Classic webmail using Playwright
 - Uses a persistent browser session stored in `.zimbra-session/`; manual login only on first run
 - Prompts the user to confirm before actually sending (macOS dialog, falls back to terminal prompt)
 - Recipients and CC are read from `TO_RECIPIENTS` / `CC_RECIPIENTS` in `.env`
+- Email delivery is skipped entirely when `ZIMBRA_URL` is unset or blank; the pipeline still completes without sending
 
 ## Testing
 

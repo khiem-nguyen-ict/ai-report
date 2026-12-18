@@ -8,7 +8,7 @@ Guidance for coding agents working in this repository.
 
 | Goal | Entry Point | Key Files |
 |------|-------------|-----------|
-| **Run full pipeline** | `./run.sh` or `node index.js` | `index.js` → `src/services/ms-team.js` → `src/utils/sanitize.js` → `src/templates/prompt-template.js` → `src/services/cohere.js` → `src/templates/render-report.js` → `src/services/send-mail.js` |
+| **Run full pipeline** | `./run.sh` or `node index.js` | `index.js` → `src/services/ms-team.js` → `src/utils/sanitize.js` → `src/templates/prompt-template.js` → `src/services/cohere.js` → `src/templates/render-report.js` → `src/services/zimbra-send-mail.js` |
 | **Notify-only (Teams reminder)** | `./run.sh --notify` or `node index.js --notify` | `index.js` → `src/services/ms-team.js:sendReminder()` |
 | **Run offline tests** | `npm test` | `src/tests/test-sanitize.js`, `test-render-report.js`, `test-prompt-template.js` |
 | **Test Cohere API** | `node src/tests/cohere-test.js` | `src/tests/cohere-test.js` → `src/services/cohere.js` |
@@ -36,7 +36,7 @@ Guidance for coding agents working in this repository.
 4. **Prompt build:** `src/templates/prompt-template.js` combines `prompt.txt` (JSON-schema request, no CSS/HTML), env-driven HR config, and sanitized log.
 5. **AI generation (structured JSON):** `src/services/cohere.js` exports `generateReportData(prompt) → Object` (parsed report JSON via `parseReportJson`). Cohere uses the REST API, no browser. On parse failure the raw response is saved to `app-data/llm_raw_response_cohere.txt` and the pipeline aborts.
 6. **Render + validate HTML:** `src/templates/render-report.js` normalizes the JSON and renders the branded HTML locally from `brand.css` + `artifact-template.html` (all content HTML-escaped) to `app-data/report_YYYY-MM-DD.html`; `index.js` aborts if the output is not a valid HTML document.
-7. **Send mail:** `src/services/send-mail.js` sends report through Zimbra webmail via Playwright using session dir `.zimbra-session/`.
+7. **Send mail:** `src/services/zimbra-send-mail.js` sends report through Zimbra webmail via Playwright using session dir `.zimbra-session/`. Email delivery is skipped when `ZIMBRA_URL` is unset or blank; the pipeline still completes without sending.
 
 **Notify-only mode:** `node index.js --notify` (or `./run.sh --notify`) only sends a Cohere-generated PM reminder to Teams and skips report generation/mail/KakaoTalk steps.
 
@@ -56,7 +56,7 @@ ai-report/
 │   ├── services/
 │   │   ├── ms-team.js          # Teams login/session, group navigation, message scraping, reminder sending
 │   │   ├── cohere.js           # Cohere v2 Chat API call, retry + JSON parsing, returns parsed report JSON
-│   │   ├── send-mail.js        # Zimbra Classic webmail automation
+│   │   ├── zimbra-send-mail.js     # Zimbra Classic webmail automation
 │   │   └── kakao-talk.sh       # macOS-only KakaoTalk automation (cliclick, AppleScript)
 │   ├── templates/
 │   │   ├── prompt-template.js  # Builds final prompt from parts
@@ -93,11 +93,11 @@ Copy from `.env.sample`. Important variables:
 - **Teams/scraping:** `MS_TEAM_GROUP_NAME`, `ADDITIONAL_MS_TEAM_GROUP_NAME`, `MAX_CHAT_SCROLL_UP`, `FORCE_HARD_RELOAD`.
 - **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` or `YYYY-MM-DD`, required for sprint/week calc), `PROJECT_END_DATE` (optional end date for the report header "Project Period" and progress bar; defaults to `N/A`), `DISPLAY_DATE_FORMAT` (default `DD/MM/YYYY`, display-only via `YYYY`/`YY`/`MM`/`DD` tokens), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
 - **Cohere (only engine):** `COHERE_API_KEY` (required; `COHERE_APIKEY` alias also accepted), optional `COHERE_MODEL` (default `command-a-03-2025`).
-- **Email/Zimbra:** `ZIMBRA_URL` (defaults to `https://webmail.tma.com.vn`), `EMAIL_USER`, `EMAIL_PASS`, `TO_RECIPIENTS`, `CC_RECIPIENTS`.
+- **Email/Zimbra:** `ZIMBRA_URL` (no default; unset or blank skips email delivery and the pipeline completes without sending), `EMAIL_USER`, `EMAIL_PASS`, `TO_RECIPIENTS`, `CC_RECIPIENTS`.
 - **HR/prompt:** `HR_FIXED_PEOPLE` (`Name:Role:MaxEffort:Billable` entries), `HR_CONDITIONAL_PEOPLE` (`Name:Role:MaxEffort[:Billable]` entries, Billable optional).
 - **Sanitization:** `SANITIZATION_MODE` (`strict|balanced|lenient`, default `balanced`), `SENSITIVE_KEYWORDS`, `SANITIZATION_ALLOWLIST`.
 - **KakaoTalk:** `KAKAO_TALK_GROUP_NAME` (used by `kakao-talk.sh`).
-- **Misc/CLI:** `ENV_FILE` (or `./run.sh --env-file <path>` / `-e <path>`), `PLAYWRIGHT_SLOWMO` (default `300`), `DEBUG` (`true` or `1` for `send-mail.js` debug logs).
+- **Misc/CLI:** `ENV_FILE` (or `./run.sh --env-file <path>` / `-e <path>`), `PLAYWRIGHT_SLOWMO` (default `300`), `DEBUG` (`true` or `1` for `zimbra-send-mail.js` debug logs).
 
 > **Do not commit** `.env`, browser profiles/session dirs, or generated `app-data` contents containing real messages/reports.
 
