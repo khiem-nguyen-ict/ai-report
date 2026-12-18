@@ -1,5 +1,5 @@
 /**
- * send-mail.js
+ * zimbra-send-mail.js
  * Send email via Zimbra Classic Webmail using Playwright.
  * - First time: Manual login required, session will be saved.
  * - Subsequent times: Automatically uses saved session, no re-login needed.
@@ -17,14 +17,11 @@ const { chromium } = require("playwright");
 //  CONFIGURATION
 // ─────────────────────────────────────────────
 const CONFIG = {
-  zimbraUrl: process.env.ZIMBRA_URL || "https://webmail.tma.com.vn",
   fromName: process.env.FROM_NAME || "Khiem Nguyen Thanh",
   sessionDir: path.resolve(__dirname, "../../.zimbra-session"), // store cookies/session
   emailUser: process.env.EMAIL_USER || "",
   emailPass: process.env.EMAIL_PASS || "",
 };
-
-const CC_RECIPIENTS = process.env.CC_RECIPIENTS || "";
 
 function loadHtmlBody(target) {
   if (!target) {
@@ -37,10 +34,19 @@ function loadHtmlBody(target) {
   return { html, filePath: path.resolve(target) };
 }
 
+// Returns true when the cookie's domain applies to the configured Zimbra host:
+// the exact host, any subdomain of it, or the host itself via a leading-dot cookie.
+// e.g. zimbraHostname "example.com" matches cookie domains "example.com" and
+// "mail.example.com".
+function matchesZimbraDomain(cookieDomain, zimbraHostname) {
+  const dotHost = "." + zimbraHostname;
+  return cookieDomain === zimbraHostname || cookieDomain.endsWith(dotHost);
+}
+
 // ─────────────────────────────────────────────
 //  CHECK IF LOGGED IN
 // ─────────────────────────────────────────────
-async function isLoggedIn(page) {
+async function isLoggedIn(page, zimbraHostname) {
   debugLog("[isLoggedIn] Checking login status...");
   debugLog("[isLoggedIn] Current URL:", page.url());
   debugLog("[isLoggedIn] Current title:", await page.title());
@@ -59,7 +65,7 @@ async function isLoggedIn(page) {
     // Get all cookies for debugging
     const cookies = await page.context().cookies();
     const zimbraCookies = cookies.filter((c) =>
-      c.domain.includes("tma.com.vn"),
+      matchesZimbraDomain(c.domain, zimbraHostname),
     );
     debugLog(
       "[isLoggedIn] Zimbra cookies count:",
@@ -666,12 +672,35 @@ function fallbackPrompt(resolve) {
 }
 
 async function run(emailSubject, reportFile) {
+  // Resolve ZIMBRA_URL at call time (no default). Blank/unset skips sending.
+  const zimbraUrl = (process.env.ZIMBRA_URL || "").trim();
+  if (!zimbraUrl) {
+    console.warn("⚠️ ZIMBRA_URL is not set; skipping email send.");
+    return;
+  }
+
+  // Parse and validate the URL. Only unset/blank skips; anything set must be
+  // a valid http(s) URL or the pipeline fails fast.
+  let zimbraOrigin, zimbraHostname;
+  try {
+    const parsed = new URL(zimbraUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error(`Unsupported protocol "${parsed.protocol}"`);
+    }
+    zimbraOrigin = parsed.origin;
+    zimbraHostname = parsed.hostname;
+  } catch (err) {
+    throw new Error(
+      `Invalid ZIMBRA_URL: expected a valid http:// or https:// URL (${err.message}).`,
+    );
+  }
+
   // Validate TO_RECIPIENTS at runtime (not import time)
   const toRecipients = process.env.TO_RECIPIENTS || "";
   if (!toRecipients.trim()) {
     console.error("❌ TO_RECIPIENTS not configured in .env");
     console.error(
-      `   Example: "Thanh Ho Ngoc" <hnthanh@tma.com.vn>; "Nguyen Tran Hoan Anh" <thanguyen@tma.com.vn>`,
+      `   Example: "John Doe" <john.doe@example.com>; "Jane Smith" <jane.smith@example.com>`,
     );
     process.exit(1);
   }
@@ -697,7 +726,7 @@ async function run(emailSubject, reportFile) {
     viewport: { width: 1280, height: 800 },
     permissions: ["clipboard-read", "clipboard-write"],
     args: [
-      "--unsafely-treat-insecure-origin-as-secure=https://webmail.tma.com.vn",
+      `--unsafely-treat-insecure-origin-as-secure=${zimbraOrigin}`,
       // Required for navigator.clipboard.write() to work in automated contexts
       "--enable-features=ClipboardAPI",
       "--enable-blink-features=ClipboardAPI",
@@ -708,8 +737,8 @@ async function run(emailSubject, reportFile) {
 
   try {
     // Navigate to webmail
-    console.log(`🌐 Opening: ${CONFIG.zimbraUrl}`);
-    await page.goto(CONFIG.zimbraUrl, {
+    console.log(`🌐 Opening: ${zimbraUrl}`);
+    await page.goto(zimbraUrl, {
       waitUntil: "domcontentloaded",
       timeout: 60000 * 5, // 5 minutes
     });
@@ -719,11 +748,11 @@ async function run(emailSubject, reportFile) {
     // The permissions passed at launchPersistentContext() are global defaults,
     // but some Chromium builds require a per-origin grant after navigation.
     await browser.grantPermissions(["clipboard-read", "clipboard-write"], {
-      origin: CONFIG.zimbraUrl,
+      origin: zimbraOrigin,
     });
 
     // Check login status
-    const loggedIn = await isLoggedIn(page);
+    const loggedIn = await isLoggedIn(page, zimbraHostname);
     if (!loggedIn) {
       await waitForLogin(page);
     } else {
