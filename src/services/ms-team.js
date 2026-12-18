@@ -5,8 +5,12 @@ const { chromium } = require("playwright");
 const fs = require("fs");
 
 const PROFILE_DIR = "./teams-profile";
-const MS_TEAM_GROUP_NAME =
-  process.env.MS_TEAM_GROUP_NAME || "Internal Team Group";
+const MS_TEAM_GROUP_NAME = process.env.MS_TEAM_GROUP_NAME;
+
+if (!MS_TEAM_GROUP_NAME) {
+  console.error("❌ MS_TEAM_GROUP_NAME is not set in environment. Set it in .env and re-run.");
+  process.exit(1);
+}
 const ADDITIONAL_MS_TEAM_GROUP_NAME =
   process.env.ADDITIONAL_MS_TEAM_GROUP_NAME || null;
 const TIMEOUT = 60_000; // ⏱️ 60s for each click/list action
