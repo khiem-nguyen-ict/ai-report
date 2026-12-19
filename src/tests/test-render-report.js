@@ -11,6 +11,11 @@ const {
   escapeHtml,
 } = require("../templates/render-report");
 
+// Pin the default HR role so .env cannot change test results.
+// Must run after the require above: env-loader populates DEFAULT_HR_ROLE
+// from .env at module load time, so deleting before require is ineffective.
+delete process.env.DEFAULT_HR_ROLE;
+
 function test(name, fn) {
   try {
     fn();
@@ -161,9 +166,21 @@ test("normalizeReportData defaults role and handles billable variants", () => {
     ],
   });
   assert.strictEqual(n.humanResources.length, 2);
-  assert.strictEqual(n.humanResources[0].role, "AI Developer");
+  assert.strictEqual(n.humanResources[0].role, "Team Member");
   assert.strictEqual(n.humanResources[0].billable, true);
   assert.strictEqual(n.humanResources[1].billable, false);
+});
+
+test("normalizeReportData honors DEFAULT_HR_ROLE override", () => {
+  const prev = process.env.DEFAULT_HR_ROLE;
+  process.env.DEFAULT_HR_ROLE = "X";
+  try {
+    const n = normalizeReportData({ humanResources: [{ name: "A" }] });
+    assert.strictEqual(n.humanResources[0].role, "X");
+  } finally {
+    if (prev === undefined) delete process.env.DEFAULT_HR_ROLE;
+    else process.env.DEFAULT_HR_ROLE = prev;
+  }
 });
 
 test("normalizeReportData tolerates non-object input", () => {

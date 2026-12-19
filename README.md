@@ -347,6 +347,7 @@ The application will:
 | `NUMBER_OF_WEEKS_PER_SPRINT` | Weeks per sprint | No |
 | `HR_FIXED_PEOPLE` | Fixed HR people, format: `Name:Role:MaxEffort:Billable` (comma-separated, Billable = Yes or No) | No |
 | `HR_CONDITIONAL_PEOPLE` | Conditional HR people, format: `Name:Role:MaxEffort[:Billable]` (comma-separated, Billable = Yes or No, optional) | No |
+| `DEFAULT_HR_ROLE` | Default HR role used when a person's role is missing from report data (default: `Team Member`) | No |
 | `SANITIZATION_MODE` | Sanitization strictness: `strict`, `balanced`, or `lenient` (default: `balanced`) | No |
 | `SENSITIVE_KEYWORDS` | Comma-separated project-sensitive keywords to redact | No |
 | `SANITIZATION_ALLOWLIST` | Comma-separated strings to never redact | No |

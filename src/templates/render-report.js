@@ -142,7 +142,9 @@ function normalizeHumanResources(humanResources) {
     .map((person) => {
       const name = String(person?.name ?? "").trim();
       if (!name) return null;
-      const role = String(person?.role ?? "AI Developer").trim() || "AI Developer";
+      const role =
+        String(person?.role ?? process.env.DEFAULT_HR_ROLE ?? "Team Member")
+          .trim() || "Team Member";
       const billable =
         person?.billable === true || String(person?.billable).toLowerCase() === "yes";
       const effort = clampEffort(person?.effort);
