@@ -45,6 +45,9 @@ function buildStep4Text() {
     const billableLabel = p.billable ? "true" : "false";
     text += `    • If "${p.name}" exists, Role is always "${p.role}", billable = ${billableLabel}, maxEffort = ${p.maxEffort}%\n`;
   }
+  text += "- Billable rule: `billable = true` ONLY for people explicitly listed above with billable = true/Yes.";
+  text += " Any person in the daily log who is NOT in either roster (fixed or conditional), OR is listed with billable = false/No, must have `billable = false`.";
+  text += " Never default anyone to billable = true.\n";
   text += "2. Effort Scoring Rubric (evaluate ONLY from observable work evidence in the daily log — do NOT assume higher effort based on job title or seniority):\n";
   text += "- Casual chat only / no work-related content: 5% - 10%\n";
   text += "- Brief coordination, scheduling, or 1-2 short work replies (no formal daily report): 10% - 20%\n";

@@ -94,7 +94,7 @@ Copy from `.env.sample`. Important variables:
 - **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` or `YYYY-MM-DD`, required for sprint/week calc), `PROJECT_END_DATE` (optional end date for the report header "Project Period" and progress bar; defaults to `N/A`), `DISPLAY_DATE_FORMAT` (default `DD/MM/YYYY`, display-only via `YYYY`/`YY`/`MM`/`DD` tokens), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
 - **Cohere (only engine):** `COHERE_API_KEY` (required; `COHERE_APIKEY` alias also accepted), optional `COHERE_MODEL` (default `command-a-03-2025`).
 - **Email/Zimbra:** `ZIMBRA_URL` (no default; unset or blank skips email delivery and the pipeline completes without sending), `EMAIL_USER`, `EMAIL_PASS`, `TO_RECIPIENTS`, `CC_RECIPIENTS`.
-- **HR/prompt:** `HR_FIXED_PEOPLE` (`Name:Role:MaxEffort:Billable` entries), `HR_CONDITIONAL_PEOPLE` (`Name:Role:MaxEffort[:Billable]` entries, Billable optional).
+- **HR/prompt:** `HR_FIXED_PEOPLE` (`Name:Role:MaxEffort:Billable` entries), `HR_CONDITIONAL_PEOPLE` (`Name:Role:MaxEffort[:Billable]` entries, Billable optional), `DEFAULT_HR_ROLE` (default `Team Member`).
 - **Sanitization:** `SANITIZATION_MODE` (`strict|balanced|lenient`, default `balanced`), `SENSITIVE_KEYWORDS`, `SANITIZATION_ALLOWLIST`.
 - **KakaoTalk:** `KAKAO_TALK_GROUP_NAME` (used by `kakao-talk.sh`).
 - **Misc/CLI:** `ENV_FILE` (or `./run.sh --env-file <path>` / `-e <path>`), `PLAYWRIGHT_SLOWMO` (default `300`), `DEBUG` (`true` or `1` for `zimbra-send-mail.js` debug logs).
