@@ -3,9 +3,6 @@ const assert = require("node:assert");
 // Pin the default display format so .env cannot change test results.
 process.env.DISPLAY_DATE_FORMAT = "DD/MM/YYYY";
 
-// Pin the default HR role so .env cannot change test results.
-delete process.env.DEFAULT_HR_ROLE;
-
 const {
   renderReportHtml,
   normalizeReportData,
@@ -13,6 +10,11 @@ const {
   parseReportJson,
   escapeHtml,
 } = require("../templates/render-report");
+
+// Pin the default HR role so .env cannot change test results.
+// Must run after the require above: env-loader populates DEFAULT_HR_ROLE
+// from .env at module load time, so deleting before require is ineffective.
+delete process.env.DEFAULT_HR_ROLE;
 
 function test(name, fn) {
   try {
