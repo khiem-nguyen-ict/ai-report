@@ -133,13 +133,37 @@ async function hardReloadTeams(context, page) {
   await page.waitForTimeout(6000);
 }
 
-async function openMSTeamWebBrowser(notifyOnly = false) {
-  // Clean up stale browser lock files before launching
-  cleanupStaleBrowserFiles(PROFILE_DIR);
+/** Returns true if a saved Teams profile directory exists and is non-empty. */
+function profileExists() {
+  try {
+    return fs.existsSync(PROFILE_DIR) && fs.readdirSync(PROFILE_DIR).length > 0;
+  } catch {
+    return false;
+  }
+}
 
-  const slowMo = Number(process.env.PLAYWRIGHT_SLOWMO || "300");
+/** Delete the saved Teams profile directory (browser context must be closed first). */
+function deleteSavedProfile() {
+  try {
+    if (fs.existsSync(PROFILE_DIR)) {
+      fs.rmSync(PROFILE_DIR, { recursive: true, force: true });
+      log(`🗑️  Deleted saved Teams profile: ${PROFILE_DIR}`);
+    }
+  } catch (e) {
+    console.warn(`⚠️  Failed to delete saved Teams profile: ${e.message}`);
+  }
+}
+
+/**
+ * Launch Teams browser, navigate, and wait for shell/login.
+ * @param {boolean} headless
+ * @param {boolean} notifyOnly
+ * @param {number} slowMo
+ * @returns {Promise<{ context, page }>}
+ */
+async function launchTeamsBrowser(headless, notifyOnly, slowMo) {
   const context = await chromium.launchPersistentContext(PROFILE_DIR, {
-    headless: false,
+    headless,
     slowMo,
     viewport: { width: 1240, height: 800 },
     args: ["--no-sandbox"],
@@ -174,6 +198,12 @@ async function openMSTeamWebBrowser(notifyOnly = false) {
     .catch(() => false);
 
   if (needLogin) {
+    if (headless) {
+      // Cannot interact with stdin in headless mode; invalidate profile and retry interactively.
+      log("⚠️  Login required while headless; closing context and retrying headless=false...");
+      await context.close().catch(() => {});
+      throw new Error("Login required in headless mode");
+    }
     log("⚠️  First-time login required in browser...");
     log("👉 After logging in, press Enter here to continue.");
     // No timeout - wait for Enter press as long as needed
@@ -182,6 +212,7 @@ async function openMSTeamWebBrowser(notifyOnly = false) {
   } else {
     log("✅ Already logged in, no need to login again!");
   }
+  const freshLogin = needLogin;
 
   try {
     await waitForTeamsShell(page);
@@ -196,19 +227,49 @@ async function openMSTeamWebBrowser(notifyOnly = false) {
         fullPage: true,
       })
       .catch(() => {});
+    await context.close().catch(() => {});
     throw e;
   }
 
   // Optional cache-bypassed hard reload to recover from stale cached state
   // without invalidating the saved login session (cookies/IndexedDB preserved).
   // Enabled via FORCE_HARD_RELOAD=true. Skipped in notify-only mode.
-  if (!notifyOnly && process.env.FORCE_HARD_RELOAD === "true") {
+  if (!notifyOnly && !freshLogin && process.env.FORCE_HARD_RELOAD === "true") {
     log(
       "🧹 FORCE_HARD_RELOAD=true: clearing browser cache and hard reloading Teams...",
     );
     await hardReloadTeams(context, page);
     // Verify the Teams UI shell reloads cleanly before proceeding
     await waitForTeamsShell(page);
+  }
+  return { context, page };
+}
+
+async function openMSTeamWebBrowser(notifyOnly = false) {
+  // Clean up stale browser lock files before launching
+  cleanupStaleBrowserFiles(PROFILE_DIR);
+
+  const slowMo = Number(process.env.PLAYWRIGHT_SLOWMO || "300");
+  const reuseProfile = profileExists();
+  const headless = reuseProfile ? true : false;
+  log(
+    `🔍 Teams profile ${reuseProfile ? "exists (reuse)" : "not found"}; launching browser headless=${headless}...`,
+  );
+
+  let context;
+  let page;
+  try {
+    ({ context, page } = await launchTeamsBrowser(headless, notifyOnly, slowMo));
+  } catch (e) {
+    if (!reuseProfile) {
+      throw e;
+    }
+    // Saved profile exists but launch/login failed: delete it and retry once interactively.
+    log(`⚠️  Teams launch/login failed with saved profile: ${e.message}`);
+    context && (await context.close().catch(() => {}));
+    deleteSavedProfile();
+    log("🔁 Retrying with headless=false for manual login...");
+    ({ context, page } = await launchTeamsBrowser(false, notifyOnly, slowMo));
   }
   return { context, page };
 }
