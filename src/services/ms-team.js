@@ -3,6 +3,8 @@ require("../utils/env-loader").loadEnv();
 
 const { chromium } = require("playwright");
 const fs = require("fs");
+const { cleanupStaleBrowserFiles, log } = require("../utils/index");
+const { generateReminderMessage } = require("./cohere");
 
 const PROFILE_DIR = "./teams-profile";
 const MS_TEAM_GROUP_NAME = process.env.MS_TEAM_GROUP_NAME;
@@ -93,7 +95,7 @@ async function clickPersonalTenantMenuIfShown(page, waitMs = 25_000) {
     if (await personalItem.isVisible().catch(() => false)) {
       await personalItem.click({ timeout: TIMEOUT });
       await page.waitForTimeout(1000);
-      console.log("✅ Selected Personal tenant (Fluent menu).");
+      log("✅ Selected Personal tenant (Fluent menu).");
       return true;
     }
     await page.waitForTimeout(400);
@@ -133,7 +135,6 @@ async function hardReloadTeams(context, page) {
 
 async function openMSTeamWebBrowser(notifyOnly = false) {
   // Clean up stale browser lock files before launching
-  const { cleanupStaleBrowserFiles } = require("../utils/index");
   cleanupStaleBrowserFiles(PROFILE_DIR);
 
   const slowMo = Number(process.env.PLAYWRIGHT_SLOWMO || "300");
@@ -150,7 +151,7 @@ async function openMSTeamWebBrowser(notifyOnly = false) {
   page.setDefaultTimeout(TIMEOUT);
   page.setDefaultNavigationTimeout(TIMEOUT);
 
-  console.log("🚀 Opening Teams...");
+  log("🚀 Opening Teams...");
   // Teams keeps WebSocket → networkidle is unreliable; wait for DOM then Chat rail.
   await page.goto("https://teams.microsoft.com", {
     waitUntil: "domcontentloaded",
@@ -173,13 +174,13 @@ async function openMSTeamWebBrowser(notifyOnly = false) {
     .catch(() => false);
 
   if (needLogin) {
-    console.log("⚠️  First-time login required in browser...");
-    console.log("👉 After logging in, press Enter here to continue.");
+    log("⚠️  First-time login required in browser...");
+    log("👉 After logging in, press Enter here to continue.");
     // No timeout - wait for Enter press as long as needed
     await new Promise((r) => process.stdin.once("data", r));
-    console.log("✅ Session saved! From next time, login will be automatic.");
+    log("✅ Session saved! From next time, login will be automatic.");
   } else {
-    console.log("✅ Already logged in, no need to login again!");
+    log("✅ Already logged in, no need to login again!");
   }
 
   try {
@@ -202,7 +203,7 @@ async function openMSTeamWebBrowser(notifyOnly = false) {
   // without invalidating the saved login session (cookies/IndexedDB preserved).
   // Enabled via FORCE_HARD_RELOAD=true. Skipped in notify-only mode.
   if (!notifyOnly && process.env.FORCE_HARD_RELOAD === "true") {
-    console.log(
+    log(
       "🧹 FORCE_HARD_RELOAD=true: clearing browser cache and hard reloading Teams...",
     );
     await hardReloadTeams(context, page);
@@ -243,11 +244,11 @@ async function run() {
   }
 
   // Print to terminal
-  console.log(`\n✅ ${messages.length} messages from the last day:\n`);
+  log(`\n✅ ${messages.length} messages from the last day:\n`);
   messages.forEach((m) => {
-    console.log(`👤 ${m.author}  🕐 ${m.time}`);
-    console.log(`   ${m.text.replace(/\n/g, "\n   ")}`);
-    console.log("─".repeat(60));
+    log(`👤 ${m.author}  🕐 ${m.time}`);
+    log(`   ${m.text.replace(/\n/g, "\n   ")}`);
+    log("─".repeat(60));
   });
 
   // Save files
@@ -263,7 +264,7 @@ async function run() {
       .map((m) => `[${m.time}] ${m.author}:\n${m.text}`)
       .join("\n\n---\n\n"),
   );
-  console.log("\n📁 Saved app-data/messages.json + app-data/messages.txt");
+  log("\n📁 Saved app-data/messages.json + app-data/messages.txt");
 
   await context.close();
 }
@@ -582,7 +583,6 @@ function filterMessagesByDate(messages, targetDayStart) {
 async function sendReminder() {
   let message;
   try {
-    const { generateReminderMessage } = require("./cohere");
     message = await generateReminderMessage();
   } catch (error) {
     console.warn(`⚠️  Cohere reminder generation failed: ${error.message}. Using fallback.`);
@@ -598,7 +598,7 @@ async function sendReminder() {
   // Send the reminder message
   await page.keyboard.type(message, { delay: 100 });
   await page.keyboard.press("Enter");
-  console.log(`✅ Sent reminder message: "${message}"`);
+  log(`✅ Sent reminder message: "${message}"`);
   // Wait a bit to ensure message is sent before closing
   await page.waitForTimeout(5000);
   // Close the browser context after sending the reminder

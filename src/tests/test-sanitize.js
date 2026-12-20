@@ -6,6 +6,8 @@ const {
   shannonEntropy,
 } = require("../utils/sanitize");
 
+const { log } = require("../utils/index");
+
 // Reset env between tests to avoid cross-contamination
 function resetEnv() {
   delete process.env.SENSITIVE_KEYWORDS;
@@ -17,7 +19,7 @@ function test(name, fn) {
   resetEnv();
   try {
     fn();
-    console.log(`✅ ${name}`);
+    log(`✅ ${name}`);
   } catch (err) {
     console.error(`❌ ${name}`);
     console.error(err.message);
@@ -465,4 +467,4 @@ test("returns a valid sanitization report", () => {
   assert.strictEqual(report.originalLength, input.length);
 });
 
-console.log("\nRunning sanitization tests...\n");
+log("\nRunning sanitization tests...\n");

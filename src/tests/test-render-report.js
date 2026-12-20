@@ -11,6 +11,8 @@ const {
   escapeHtml,
 } = require("../templates/render-report");
 
+const { formatDisplayDate, getReportTitle, log } = require("../utils");
+
 // Pin the default HR role so .env cannot change test results.
 // Must run after the require above: env-loader populates DEFAULT_HR_ROLE
 // from .env at module load time, so deleting before require is ineffective.
@@ -19,7 +21,7 @@ delete process.env.DEFAULT_HR_ROLE;
 function test(name, fn) {
   try {
     fn();
-    console.log(`✅ ${name}`);
+    log(`✅ ${name}`);
   } catch (err) {
     console.error(`❌ ${name}`);
     console.error(err.message);
@@ -387,7 +389,6 @@ test("renderReportHtml passes non-date expected dates through unchanged", () => 
 });
 
 // ── Shared date formatter (utils) ───────────────────────────────────────────
-const { formatDisplayDate, getReportTitle } = require("../utils");
 
 test("formatDisplayDate applies configured tokens", () => {
   assert.strictEqual(formatDisplayDate("2026-11-20"), "20/11/2026");

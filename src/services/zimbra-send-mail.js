@@ -7,11 +7,12 @@
 
 const path = require("path");
 require("../utils/env-loader").loadEnv();
-const { debugLog, debugWarn } = require("../utils/debug");
+const { log } = require("../utils/index");
 
 const fs = require("fs");
 const readline = require("readline");
 const { chromium } = require("playwright");
+const { exec } = require("child_process");
 
 // ─────────────────────────────────────────────
 //  CONFIGURATION
@@ -47,9 +48,9 @@ function matchesZimbraDomain(cookieDomain, zimbraHostname) {
 //  CHECK IF LOGGED IN
 // ─────────────────────────────────────────────
 async function isLoggedIn(page, zimbraHostname) {
-  debugLog("[isLoggedIn] Checking login status...");
-  debugLog("[isLoggedIn] Current URL:", page.url());
-  debugLog("[isLoggedIn] Current title:", await page.title());
+  log("[isLoggedIn] Checking login status...");
+  log("[isLoggedIn] Current URL:", page.url());
+  log("[isLoggedIn] Current title:", await page.title());
 
   try {
     // First check: are we on the login page?
@@ -60,19 +61,19 @@ async function isLoggedIn(page, zimbraHostname) {
         window.location.href.includes("/login")
       );
     });
-    debugLog("[isLoggedIn] On login page?", onLoginPage);
+    log("[isLoggedIn] On login page?", onLoginPage);
 
     // Get all cookies for debugging
     const cookies = await page.context().cookies();
     const zimbraCookies = cookies.filter((c) =>
       matchesZimbraDomain(c.domain, zimbraHostname),
     );
-    debugLog(
+    log(
       "[isLoggedIn] Zimbra cookies count:",
       zimbraCookies.length,
     );
     for (const c of zimbraCookies) {
-      debugLog(
+      log(
         "[isLoggedIn] Cookie:",
         c.name,
         "expires:",
@@ -81,7 +82,7 @@ async function isLoggedIn(page, zimbraHostname) {
     }
 
     if (onLoginPage) {
-      debugLog("[isLoggedIn] Login page detected - returning false");
+      log("[isLoggedIn] Login page detected - returning false");
       return false;
     }
 
@@ -97,10 +98,10 @@ async function isLoggedIn(page, zimbraHostname) {
       },
       { timeout: 6000, polling: 500 },
     );
-    debugLog("[isLoggedIn] App elements found - returning true");
+    log("[isLoggedIn] App elements found - returning true");
     return true;
   } catch (e) {
-    debugWarn("[isLoggedIn] Error/timeout - returning false:", e.message);
+    log("[isLoggedIn] Error/timeout - returning false:", e.message);
     return false;
   }
 }
@@ -111,14 +112,14 @@ async function isLoggedIn(page, zimbraHostname) {
 async function autoFillLoginForm(page) {
   // Check if credentials are configured
   if (!CONFIG.emailUser || !CONFIG.emailPass) {
-    console.log("[AUTO-FILL] Email credentials not configured in .env");
-    console.log(
+    log("[AUTO-FILL] Email credentials not configured in .env");
+    log(
       "[AUTO-FILL] Please set EMAIL_USER and EMAIL_PASS in .env file",
     );
     return false;
   }
 
-  console.log("[AUTO-FILL] Attempting to auto-fill login form...");
+  log("[AUTO-FILL] Attempting to auto-fill login form...");
 
   try {
     // Wait a bit for the login form to fully load
@@ -147,7 +148,7 @@ async function autoFillLoginForm(page) {
     });
 
     if (!isClassicLogin && !isModernLogin) {
-      console.log(
+      log(
         "[AUTO-FILL] Login form not found or credentials not configured",
       );
       return false;
@@ -168,14 +169,14 @@ async function autoFillLoginForm(page) {
       const input = page.locator(selector).first();
       if ((await input.count()) > 0 && (await input.isVisible())) {
         await input.fill(CONFIG.emailUser);
-        console.log(`[AUTO-FILL] Filled username/email: ${CONFIG.emailUser}`);
+        log(`[AUTO-FILL] Filled username/email: ${CONFIG.emailUser}`);
         usernameFilled = true;
         break;
       }
     }
 
     if (!usernameFilled) {
-      console.log("[AUTO-FILL] Could not find username/email field");
+      log("[AUTO-FILL] Could not find username/email field");
       return false;
     }
 
@@ -190,14 +191,14 @@ async function autoFillLoginForm(page) {
       const input = page.locator(selector).first();
       if ((await input.count()) > 0 && (await input.isVisible())) {
         await input.fill(CONFIG.emailPass);
-        console.log("[AUTO-FILL] Filled password field");
+        log("[AUTO-FILL] Filled password field");
         passwordFilled = true;
         break;
       }
     }
 
     if (!passwordFilled) {
-      console.log("[AUTO-FILL] Could not find password field");
+      log("[AUTO-FILL] Could not find password field");
       return false;
     }
 
@@ -242,7 +243,7 @@ async function autoFillLoginForm(page) {
           // If it's a label, click the label to toggle the checkbox
           // If it's a checkbox, click it directly
           await element.click({ force: true });
-          console.log(
+          log(
             "[AUTO-FILL] Checked 'Save user' / 'Remember me' checkbox",
           );
           checkboxChecked = true;
@@ -250,7 +251,7 @@ async function autoFillLoginForm(page) {
           isCheckboxAndChecked.isCheckbox &&
           isCheckboxAndChecked.checked
         ) {
-          console.log(
+          log(
             "[AUTO-FILL] 'Save user' / 'Remember me' already checked",
           );
           checkboxChecked = true;
@@ -274,7 +275,7 @@ async function autoFillLoginForm(page) {
         if ((await label.count()) > 0 && (await label.isVisible())) {
           // Click the label to toggle the associated checkbox
           await label.click({ force: true });
-          console.log("[AUTO-FILL] Checked checkbox via label text");
+          log("[AUTO-FILL] Checked checkbox via label text");
           checkboxChecked = true;
           break;
         }
@@ -282,7 +283,7 @@ async function autoFillLoginForm(page) {
     }
 
     if (!checkboxChecked) {
-      console.log(
+      log(
         "[AUTO-FILL] Warning: Could not find 'Save user' / 'Remember me' checkbox",
       );
     }
@@ -306,7 +307,7 @@ async function autoFillLoginForm(page) {
       const btn = page.locator(selector).first();
       if ((await btn.count()) > 0 && (await btn.isVisible())) {
         await btn.click();
-        console.log(
+        log(
           `[AUTO-FILL] Clicked submit button (selector: ${selector})`,
         );
         submitted = true;
@@ -317,13 +318,13 @@ async function autoFillLoginForm(page) {
     if (!submitted) {
       // Try pressing Enter in password field
       await page.keyboard.press("Enter");
-      console.log("[AUTO-FILL] Pressed Enter to submit form");
+      log("[AUTO-FILL] Pressed Enter to submit form");
     }
 
     // Wait for navigation to complete
     await page.waitForTimeout(2000);
 
-    console.log("[AUTO-FILL] Login form submitted successfully");
+    log("[AUTO-FILL] Login form submitted successfully");
     return true;
   } catch (error) {
     console.error("[AUTO-FILL] Error during auto-fill:", error.message);
@@ -347,7 +348,7 @@ async function waitForLogin(page) {
   });
 
   if (loginFormPresent) {
-    console.log("[WAIT-FOR-LOGIN] Login form detected");
+    log("[WAIT-FOR-LOGIN] Login form detected");
     const autoFilled = await autoFillLoginForm(page);
     if (autoFilled) {
       // Wait for login to complete after auto-fill
@@ -360,7 +361,7 @@ async function waitForLogin(page) {
       );
     } else {
       // Fallback to manual login
-      console.log(
+      log(
         "[WAIT-FOR-LOGIN] Auto-fill failed, waiting for manual login...",
       );
       await page.waitForFunction(
@@ -441,7 +442,7 @@ async function fillComposeField(page, type, value) {
     await field.fill(value);
   }
 
-  console.log(`  ✍️  Filled ${type.toUpperCase()} field`);
+  log(`  ✍️  Filled ${type.toUpperCase()} field`);
 
   await page.waitForTimeout(300);
 }
@@ -477,7 +478,7 @@ async function composeAndSend(
     if ((await btn.count()) > 0) {
       await btn.click();
       clicked = true;
-      console.log(`  🖱️  Clicked Compose (selector: ${sel})`);
+      log(`  🖱️  Clicked Compose (selector: ${sel})`);
       break;
     }
   }
@@ -499,7 +500,7 @@ async function composeAndSend(
   await htmlPage.bringToFront();
   await htmlPage.goto(htmlFileUrl, { waitUntil: "networkidle" });
   await htmlPage.waitForTimeout(800);
-  console.log("  📄 Opened HTML file in a new tab");
+  log("  📄 Opened HTML file in a new tab");
 
   // Step 2: Select All then Copy
   await htmlPage.keyboard.press(`${MOD}+a`);
@@ -515,7 +516,7 @@ async function composeAndSend(
   }
 
   if (!hasSelection) {
-    console.log("\n❌ Unable to select text to copy.\n");
+    log("\n❌ Unable to select text to copy.\n");
     await htmlPage.close();
     await browser.close();
     process.exit(1);
@@ -523,7 +524,7 @@ async function composeAndSend(
 
   await htmlPage.keyboard.press(`${MOD}+c`);
   await htmlPage.waitForTimeout(2000);
-  console.log(`  📋 Executed ${MOD}+A + ${MOD}+C on HTML content`);
+  log(`  📋 Executed ${MOD}+A + ${MOD}+C on HTML content`);
 
   // Step 3: Close HTML tab
   await htmlPage.close();
@@ -541,7 +542,7 @@ async function composeAndSend(
     await page.waitForTimeout(1500);
     await editorBody.press(`${MOD}+v`); // Paste from clipboard
     await page.waitForTimeout(1000);
-    console.log("  ✍️  Pasted content into Zimbra editor");
+    log("  ✍️  Pasted content into Zimbra editor");
     await editorBody.press(`${MOD}+ArrowUp`);
   } else {
     throw new Error("Could not find email body editor (iframe)");
@@ -563,25 +564,25 @@ async function composeAndSend(
       const btn = page.locator(sel).first();
 
       if ((await btn.count()) > 0 && (await btn.isVisible())) {
-        console.log("\n📨 Email ready in browser.");
-        console.log("👉 Please review before sending.\n");
+        log("\n📨 Email ready in browser.");
+        log("👉 Please review before sending.\n");
 
         // 🔥 CONFIRM HERE (popup)
         const confirmed = await promptSendConfirmation();
 
         if (!confirmed) {
-          console.log("\n❌ Email send cancelled by user.\n");
+          log("\n❌ Email send cancelled by user.\n");
           await htmlPage.close();
           await browser.close();
           process.exit(1);
         }
 
-        console.log("\n✅ Proceeding to send email...\n");
+        log("\n✅ Proceeding to send email...\n");
 
         await btn.click({ timeout: 5000 });
         sent = true;
 
-        console.log(`🚀 Clicked Send (selector: ${sel})`);
+        log(`🚀 Clicked Send (selector: ${sel})`);
         break;
       }
     } catch {
@@ -601,7 +602,7 @@ async function composeAndSend(
         if (txt) visible.push(txt);
       }
     }
-    console.log("  🔍 Visible buttons:", visible.slice(0, 15));
+    log("  🔍 Visible buttons:", visible.slice(0, 15));
     throw new Error("Could not find Send button");
   }
 
@@ -612,8 +613,6 @@ async function composeAndSend(
 // ─────────────────────────────────────────────
 //  MAIN
 // ─────────────────────────────────────────────
-
-const { exec } = require("child_process");
 
 function promptSendConfirmation() {
   return new Promise((resolve) => {
@@ -634,7 +633,7 @@ function promptSendConfirmation() {
       `;
       exec(`powershell -Command "${psScript.replace(/\n/g, '; ')}"`, (error, stdout) => {
         if (error) {
-          console.log("⚠️ Dialog failed, falling back to terminal prompt");
+          log("⚠️ Dialog failed, falling back to terminal prompt");
           return fallbackPrompt(resolve);
         }
         // Yes = 6, No = 7
@@ -646,7 +645,7 @@ function promptSendConfirmation() {
         `osascript -e 'button returned of (display dialog "Send email now?" buttons {"No","Yes"} default button "Yes")'`,
         (error, stdout) => {
           if (error) {
-            console.log("⚠️ Dialog failed, falling back to terminal prompt");
+            log("⚠️ Dialog failed, falling back to terminal prompt");
             return fallbackPrompt(resolve);
           }
           const result = stdout.toString().trim();
@@ -706,7 +705,7 @@ async function run(emailSubject, reportFile) {
   }
   const ccRecipients = process.env.CC_RECIPIENTS || "";
 
-  console.log("=== Zimbra Classic Sender (Playwright) ===\n");
+  log("=== Zimbra Classic Sender (Playwright) ===\n");
 
   let htmlBody, resolvedFilePath;
   try {
@@ -737,7 +736,7 @@ async function run(emailSubject, reportFile) {
 
   try {
     // Navigate to webmail
-    console.log(`🌐 Opening: ${zimbraUrl}`);
+    log(`🌐 Opening: ${zimbraUrl}`);
     await page.goto(zimbraUrl, {
       waitUntil: "domcontentloaded",
       timeout: 60000 * 5, // 5 minutes
@@ -756,11 +755,11 @@ async function run(emailSubject, reportFile) {
     if (!loggedIn) {
       await waitForLogin(page);
     } else {
-      console.log("✅ Using existing session — no login required.\n");
+      log("✅ Using existing session — no login required.\n");
     }
 
     // Start sending email
-    console.log(
+    log(
       `\n📧 Starting to send to '${toRecipients}', and cc '${ccRecipients}' ...\n`,
     );
 
@@ -773,13 +772,13 @@ async function run(emailSubject, reportFile) {
         emailSubject,
         resolvedFilePath,
       );
-      console.log(`  ✅ Email sent successfully!\n`);
+      log(`  ✅ Email sent successfully!\n`);
     } catch (err) {
       console.error(`  ❌ Failed to send email: ${err.message}\n`);
       await page.screenshot({
         path: path.join(__dirname, "../../app-data/error-screenshot.png"),
       });
-      console.log("  📸 Screenshot saved: error-screenshot.png");
+      log("  📸 Screenshot saved: error-screenshot.png");
     }
   } finally {
     await browser.close();
