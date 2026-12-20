@@ -36,26 +36,6 @@ flowchart LR
 > **Pipeline:** `MS Teams → Sanitize → Build Prompt → Cohere LLM → Render HTML → Send Email`  
 > `--notify` mode skips report generation and sends a Cohere-generated PM reminder to Teams only. KakaoTalk is macOS-only and optional (runs after the Node pipeline via `run.sh`).
 
-## Project Structure
-
-```
-ai-report/
-├── index.js                  # Pipeline entrypoint and CLI (--notify)
-├── run.sh                    # Shell runner (loads .env / --env-file, runs Node, then kakao-talk.sh)
-├── package.json              # Scripts (start, test) and dependencies
-├── .env.sample               # Environment variable template
-├── AGENTS.md                 # Coding agent operations guide
-├── docs/                     # Technical specifications
-├── src/
-│   ├── services/             # Teams, Cohere, Zimbra mail, KakaoTalk services
-│   ├── templates/            # Prompt template, local HTML renderer, CSS, HTML wrapper
-│   ├── utils/                # Env loader, date/sprint helpers, sanitization, debug logging
-│   └── tests/                # Unit and integration test scripts
-├── app-data/                 # Runtime output (messages, prompts, sanitization audit, reports)
-├── teams-profile/            # Persistent browser profile for Teams
-└── .zimbra-session/          # Persistent browser session for Zimbra webmail
-```
-
 > For day-to-day operations, see [AGENTS.md](./AGENTS.md) — the detailed operations guide covering the directory map, commands table, code conventions, protected paths, and troubleshooting.
 
 ## Features
