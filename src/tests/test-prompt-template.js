@@ -51,6 +51,22 @@ test("buildPrompt renders fixed and conditional HR people from env", () => {
   assert.ok(prompt.includes('If "Eve" exists, Role is always "QA", billable = false, maxEffort = 15%'));
 });
 
+test("buildPrompt includes DEFAULT_HR_ROLE for people outside the roster", () => {
+  const prev = process.env.DEFAULT_HR_ROLE;
+  process.env.DEFAULT_HR_ROLE = "AI Developer";
+  try {
+    const prompt = buildPrompt("2026/11/11", "log");
+    assert.ok(
+      prompt.includes(
+        'any person NOT listed in either roster must use exactly "AI Developer" as their role',
+      ),
+    );
+  } finally {
+    if (prev === undefined) delete process.env.DEFAULT_HR_ROLE;
+    else process.env.DEFAULT_HR_ROLE = prev;
+  }
+});
+
 test("buildPrompt does not expand `$` sequences from the chat log", () => {
   const log = "Paid $& for $1 and $$ plus $` and $'";
   const prompt = buildPrompt("2026/11/11", log);

@@ -55,6 +55,7 @@ function buildPrompt(_reportDate, dailyReportText) {
     COMPANY: company,
     AUTHOR: author,
     STEP4_HR_TABLE: buildStep4Text(),
+    DEFAULT_HR_ROLE: (process.env.DEFAULT_HR_ROLE || "Team Member").trim() || "Team Member",
     DAILY_REPORT: dailyReportText,
   };
   return template.replace(/\{\{([A-Z0-9_]+)\}\}/g, (match, key) =>

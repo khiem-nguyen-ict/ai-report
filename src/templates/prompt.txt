@@ -33,6 +33,7 @@ STEP 4 — Human Resources. Return entries in `humanResources` with fields: name
 - Fixed people (always included regardless of daily log):
 {{STEP4_HR_TABLE}}
 - Billable rule: `billable = true` ONLY for people explicitly listed above with billable = true/Yes. Any person in the daily log who is NOT in either roster (fixed or conditional), OR is listed with billable = false/No, must have `billable = false`. Never default anyone to billable = true.
+- Default role: any person NOT listed in either roster must use exactly "{{DEFAULT_HR_ROLE}}" as their role. Do not substitute another role.
 2. Effort Scoring Rubric (evaluate ONLY from observable work evidence in the daily log — do NOT assume higher effort based on job title or seniority):
 - Casual chat only / no work-related content: 5% - 10%
 - Brief coordination, scheduling, or 1-2 short work replies (no formal daily report): 10% - 20%
