@@ -7,12 +7,14 @@ process.env.FROM_NAME = "Test Author";
 process.env.HR_FIXED_PEOPLE = "Alice:Lead:90:Yes,Bob:Dev:50:No";
 process.env.HR_CONDITIONAL_PEOPLE = "Carol:Advisor:10,David:Designer:20:Yes,Eve:QA:15:No";
 
+const { log } = require("../utils/index");
+
 const { buildPrompt } = require("../templates/prompt-template");
 
 function test(name, fn) {
   try {
     fn();
-    console.log(`✅ ${name}`);
+    log(`✅ ${name}`);
   } catch (err) {
     console.error(`❌ ${name}`);
     console.error(err.message);

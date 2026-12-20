@@ -2,6 +2,11 @@ const fs = require("fs");
 const path = require("path");
 require("./env-loader").loadEnv();
 
+/** Write a log line to the console. */
+function log(...args) {
+  console.log(...args);
+}
+
 // Clean up stale browser lock files to avoid ProcessSingleton errors
 function cleanupStaleBrowserFiles(dir) {
   const lockFiles = ["SingletonLock", "SingletonSocket", "SingletonCookie"];
@@ -10,7 +15,7 @@ function cleanupStaleBrowserFiles(dir) {
     try {
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
-        console.log(`🗑️  Removed stale file: ${file}`);
+        log(`🗑️  Removed stale file: ${file}`);
       }
     } catch (err) {
       console.warn(`⚠️  Could not remove ${file}: ${err.message}`);
@@ -39,21 +44,21 @@ function extractLastDateFromMessages(
 
 function getCurrentWeekAndSprint(inputDate = new Date()) {
   const startDateStr = process.env.PROJECT_START_DATE;
-  console.log(
+  log(
     "📅 Calculating week and sprint based on PROJECT_START_DATE:",
     startDateStr,
   );
   const weeksPerSprint =
     parseInt(process.env.NUMBER_OF_WEEKS_PER_SPRINT, 10) || 2;
   const startSprint = parseInt(process.env.START_SPRINT, 10) || 0;
-  console.log(
+  log(
     "⚙️  Configuration - weeksPerSprint:",
     weeksPerSprint,
     "startSprint:",
     startSprint,
   );
   const startWeek = parseInt(process.env.START_WEEK, 10) || 1;
-  console.log("⚙️  Configuration - startWeek:", startWeek);
+  log("⚙️  Configuration - startWeek:", startWeek);
 
   if (!startDateStr) {
     throw new Error("PROJECT_START_DATE is not defined in .env");
@@ -61,7 +66,7 @@ function getCurrentWeekAndSprint(inputDate = new Date()) {
 
   const startDate = new Date(startDateStr);
   const currentDate = new Date(inputDate);
-  console.log(
+  log(
     "📅 Current date for calculation:",
     currentDate.toISOString().split("T")[0],
   );
@@ -90,9 +95,9 @@ function getCurrentWeekAndSprint(inputDate = new Date()) {
 
   const diffDays = Math.floor(diffMs / (24 * 60 * 60 * 1000));
   const week = Math.floor(diffDays / 7) + startWeek;
-  console.log("Number of days is ", diffDays);
-  console.log("Number of weeks is ", Math.floor(diffDays / 7));
-  console.log("Date diffs = ", diffMs, "ms");
+  log("Number of days is ", diffDays);
+  log("Number of weeks is ", Math.floor(diffDays / 7));
+  log("Date diffs = ", diffMs, "ms");
 
   const sprint = Math.floor((week - startWeek) / weeksPerSprint) + startSprint;
 
@@ -174,4 +179,5 @@ module.exports = {
   getCurrentWeekAndSprint,
   getReportTitle,
   getCurrentDayOfWeek,
+  log,
 };

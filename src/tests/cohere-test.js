@@ -10,6 +10,7 @@ const path = require("path");
 const fs = require("fs");
 require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 
+const { log } = require("../utils/index");
 const { generateReportData } = require("../services/cohere");
 
 const outputPath = path.join(__dirname, "../../app-data/cohere_test_report.json");
@@ -72,16 +73,16 @@ function assertReportShape(data) {
 }
 
 async function testGenerateReportData() {
-  console.log("🧪 Testing generateReportData()...");
+  log("🧪 Testing generateReportData()...");
   const data = await generateReportData(testPrompt);
-  console.log(`   received keys: ${Object.keys(data).join(", ")}`);
+  log(`   received keys: ${Object.keys(data).join(", ")}`);
   assertReportShape(data);
-  console.log(`✅ generateReportData() OK (overallStatus=${data.overallStatus})`);
+  log(`✅ generateReportData() OK (overallStatus=${data.overallStatus})`);
   return data;
 }
 
 async function testInvalidInput() {
-  console.log("🧪 Testing input validation...");
+  log("🧪 Testing input validation...");
   let threw = false;
   try {
     await generateReportData("   ");
@@ -89,16 +90,16 @@ async function testInvalidInput() {
     threw = true;
   }
   if (!threw) throw new Error("Expected generateReportData('   ') to throw");
-  console.log("✅ input validation OK");
+  log("✅ input validation OK");
 }
 
 async function testSaveReportJson(data) {
-  console.log("🧪 Saving parsed report JSON for inspection...");
+  log("🧪 Saving parsed report JSON for inspection...");
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, JSON.stringify(data, null, 2), "utf8");
   const content = fs.readFileSync(outputPath, "utf8");
   if (!content.trim()) throw new Error("Saved report JSON is empty");
-  console.log(`✅ Report JSON saved to: ${outputPath} (${content.length} chars)`);
+  log(`✅ Report JSON saved to: ${outputPath} (${content.length} chars)`);
 }
 
 async function main() {
@@ -109,14 +110,14 @@ async function main() {
     process.exit(1);
   }
 
-  console.log("📝 Prompt:", testPrompt);
-  console.log("📁 Output path:", outputPath);
+  log("📝 Prompt:", testPrompt);
+  log("📁 Output path:", outputPath);
 
   const data = await testGenerateReportData();
   await testInvalidInput();
   await testSaveReportJson(data);
 
-  console.log("\n🎉 All Cohere tests passed.");
+  log("\n🎉 All Cohere tests passed.");
 }
 
 main().catch((error) => {

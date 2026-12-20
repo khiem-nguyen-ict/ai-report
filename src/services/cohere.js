@@ -12,7 +12,11 @@
 const axios = require("axios");
 require("../utils/env-loader").loadEnv();
 const { parseReportJson } = require("../templates/render-report");
-const { getCurrentDayOfWeek, getCurrentWeekAndSprint } = require("../utils/index");
+const {
+  getCurrentDayOfWeek,
+  getCurrentWeekAndSprint,
+  log,
+} = require("../utils/index");
 
 const COHERE_API_URL = "https://api.cohere.com/v2/chat";
 const DEFAULT_MODEL = "command-a-03-2025";
@@ -183,7 +187,7 @@ async function callCohere(options = {}) {
       await sleep(wait);
     }
 
-    console.log(
+    log(
       `🧠 Asking Cohere (${model})${label ? ` for ${label}` : ""}… [attempt ${attempt}/${attempts}]`,
     );
 
@@ -195,7 +199,7 @@ async function callCohere(options = {}) {
 
       const result = parse(text);
       const length = typeof result === "string" ? result.length : text.length;
-      console.log(
+      log(
         `✅ Received ${length} characters${label ? ` of ${label}` : ""} from Cohere.`,
       );
       return result;

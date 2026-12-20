@@ -5,18 +5,19 @@
 
 require("dotenv").config();
 require("../utils/env-loader").loadEnv();
+const { log } = require("../utils/index");
 const { generateReminderMessage } = require("../services/cohere");
 
 async function testReminder() {
-  console.log("🧪 Testing generateReminderMessage...\n");
+  log("🧪 Testing generateReminderMessage...\n");
 
   try {
     const reminder = await generateReminderMessage();
-    console.log("\n✅ Result:");
-    console.log("─".repeat(50));
-    console.log(reminder);
-    console.log("─".repeat(50));
-    console.log(`\n📏 Length: ${reminder.length} characters`);
+    log("\n✅ Result:");
+    log("─".repeat(50));
+    log(reminder);
+    log("─".repeat(50));
+    log(`\n📏 Length: ${reminder.length} characters`);
   } catch (error) {
     console.error("\n❌ Error:", error.message);
     if (error.cause) {

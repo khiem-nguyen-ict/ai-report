@@ -68,7 +68,6 @@ ai-report/
 │   │   ├── index.js            # Browser lock cleanup, date/week/sprint/report-title helpers
 │   │   ├── env-loader.js       # Loads .env or ENV_FILE via dotenv
 │   │   ├── sanitize.js         # Regex + Shannon-entropy sanitization, modes/allowlist/keywords, audit report
-│   │   └── debug.js            # Conditional debug logging (DEBUG=true|1)
 │   └── tests/
 │       ├── test-sanitize.js    # Sanitization unit tests (npm test)
 │       ├── test-render-report.js # Renderer/JSON-parsing unit tests (npm test)
@@ -97,7 +96,7 @@ Copy from `.env.sample`. Important variables:
 - **HR/prompt:** `HR_FIXED_PEOPLE` (`Name:Role:MaxEffort:Billable` entries), `HR_CONDITIONAL_PEOPLE` (`Name:Role:MaxEffort[:Billable]` entries, Billable optional), `DEFAULT_HR_ROLE` (default `Team Member`).
 - **Sanitization:** `SANITIZATION_MODE` (`strict|balanced|lenient`, default `balanced`), `SENSITIVE_KEYWORDS`, `SANITIZATION_ALLOWLIST`.
 - **KakaoTalk:** `KAKAO_TALK_GROUP_NAME` (used by `kakao-talk.sh`).
-- **Misc/CLI:** `ENV_FILE` (or `./run.sh --env-file <path>` / `-e <path>`), `PLAYWRIGHT_SLOWMO` (default `300`), `DEBUG` (`true` or `1` for `zimbra-send-mail.js` debug logs).
+- **Misc/CLI:** `ENV_FILE` (or `./run.sh --env-file <path>` / `-e <path>`), `PLAYWRIGHT_SLOWMO` (default `300`).
 
 > **Do not commit** `.env`, browser profiles/session dirs, or generated `app-data` contents containing real messages/reports.
 
@@ -130,6 +129,7 @@ Copy from `.env.sample`. Important variables:
 - **File paths:** Use `path.join(__dirname, ...)` for repo-relative paths.
 - **Logging:** Prefix with emoji for quick scanning: `🚀` start, `✅` success, `❌` error, `📧` email, `🔍` debug.
 - **No hardcoded secrets:** All credentials via `.env` only.
+- **No lazy imports:** All `require()` calls must be at the top of the file. Do not place `require()` inside function bodies, conditionals, or blocks. Move every import to the module's top-level import block so dependencies are clear and easy to manage.
 - **Browser automation:** Uses Playwright with persistent profiles. First runs may require manual login/CAPTCHA/2FA.
 - **HTML output contract:** Generated report must be a complete HTML document; `index.js` validates with `<!DOCTYPE html>` or `<html>` tag check.
 

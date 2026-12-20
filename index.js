@@ -10,26 +10,30 @@
 require("./src/utils/env-loader").loadEnv();
 const path = require("path");
 const fs = require("fs");
+const { run: runTeams, sendReminder } = require("./src/services/ms-team");
+const {
+  extractLastDateFromMessages,
+  getReportTitle,
+  log,
+} = require("./src/utils/index");
+const { sanitizeText, writeReport } = require("./src/utils/sanitize");
+const { buildPrompt } = require("./src/templates/prompt-template");
+const { renderReportHtml } = require("./src/templates/render-report");
+const { generateReportData } = require("./src/services/cohere");
+const { run: runZimbra } = require("./src/services/zimbra-send-mail");
 
 // ── Main pipeline ─────────────────────────────────────────────────────────
 
 async function main(notifyOnly = false) {
   if (notifyOnly) {
-    console.log(
+    log(
       "🚀 Running in notify-only mode. Only sending reminder to MS Teams.",
     );
-    const { sendReminder } = require("./src/services/ms-team");
     await sendReminder();
     return;
   }
 
-  const { run: runTeams } = require("./src/services/ms-team");
   await runTeams();
-
-  const {
-    extractLastDateFromMessages,
-    getReportTitle,
-  } = require("./src/utils/index");
   const reportDate = extractLastDateFromMessages(
     path.join(__dirname, "app-data/messages.json"),
   );
@@ -38,7 +42,7 @@ async function main(notifyOnly = false) {
     `app-data/report_${reportDate.replace(/\//g, "-")}.html`,
   );
   const emailSubject = getReportTitle(reportDate);
-  console.log("📧 Email subject:", emailSubject);
+  log("📧 Email subject:", emailSubject);
 
   const dailyReportText = fs.readFileSync(
     path.join(__dirname, "app-data/messages.txt"),
@@ -49,11 +53,9 @@ async function main(notifyOnly = false) {
     process.exit(1);
   }
 
-  const { sanitizeText, writeReport } = require("./src/utils/sanitize");
   const { sanitizedText, report } = sanitizeText(dailyReportText);
   writeReport(report);
 
-  const { buildPrompt } = require("./src/templates/prompt-template");
   const prompt = buildPrompt(reportDate, sanitizedText);
   fs.writeFileSync(
     path.join(__dirname, "app-data/prompt_sent.txt"),
@@ -64,11 +66,9 @@ async function main(notifyOnly = false) {
   // Generate structured report JSON via the Cohere AI engine, then render
   // final branded HTML locally. On parse failure, save raw response
   // for debugging and abort before sending.
-  const { renderReportHtml } = require("./src/templates/render-report");
   let reportData;
 
   try {
-    const { generateReportData } = require("./src/services/cohere");
     reportData = await generateReportData(prompt);
   } catch (error) {
     const raw =
@@ -121,10 +121,9 @@ async function main(notifyOnly = false) {
     console.error(`   First 200 chars: ${htmlStart}`);
     process.exit(1);
   }
-  console.log(`✅ Report validated as HTML: ${reportFilename}`);
+  log(`✅ Report validated as HTML: ${reportFilename}`);
 
-  const { run } = require("./src/services/zimbra-send-mail");
-  await run(emailSubject, reportFilename);
+  await runZimbra(emailSubject, reportFilename);
 }
 
 const notifyOnly = process.argv.includes("--notify");
