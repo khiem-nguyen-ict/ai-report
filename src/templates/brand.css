@@ -11,7 +11,7 @@
 
 body {
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 16px;
+  font-size: 15px;
   color: #1a1a2e;
   line-height: 1.6;
 }
@@ -38,7 +38,7 @@ body {
 
 .header-meta-label {
   color: #d6ecfa;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -108,16 +108,14 @@ body {
 .task-list>li {
   font-weight: 700;
   color: #279dd8;
-  margin-bottom: 6px;
-  font-size: 15.5px;
+  margin-bottom: 10px;
 }
 
 .task-category,
 .task-list>li {
   font-weight: 700;
   color: #279dd8;
-  margin-bottom: 6px;
-  font-size: 15.5px;
+  margin-bottom: 10px;
 }
 
 .sub-list {
@@ -128,7 +126,7 @@ body {
 
 .sub-list li {
   position: relative;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
   font-size: 15px;
   font-weight: normal;
   color: #1a1a2e;
@@ -321,7 +319,7 @@ body {
 .progress-label {
   color: #ffcc16;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: 13px;
   letter-spacing: 0.3px;
   margin-bottom: 6px;
 }
