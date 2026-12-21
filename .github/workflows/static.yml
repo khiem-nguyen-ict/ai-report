@@ -63,6 +63,9 @@ jobs:
           REPORT_DATE: "2026-06-15"
         run: node src/tests/render-dummy-report.js
 
+      - name: Create index.html for site root
+        run: cp app-data/pages/dummy-report.html app-data/pages/index.html
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
