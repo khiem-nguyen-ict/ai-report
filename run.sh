@@ -118,18 +118,23 @@ if [[ "$notify_only" == true ]]; then
     exit 0
 fi
 
-# 🔥 Ensure kakao script is executable
-KAKAO_SCRIPT="${SCRIPT_DIR}/src/services/kakao-talk.sh"
+# 🔥 KakaoTalk is optional; skip if group name is not configured
+if [[ -n "${KAKAO_TALK_GROUP_NAME:-}" ]]; then
+    # 🔥 Ensure kakao script is executable
+    KAKAO_SCRIPT="${SCRIPT_DIR}/src/services/kakao-talk.sh"
 
-if [[ ! -f "$KAKAO_SCRIPT" ]]; then
-    echo "❌ kakao-talk.sh not found at $KAKAO_SCRIPT"
-    exit 1
+    if [[ ! -f "$KAKAO_SCRIPT" ]]; then
+        echo "❌ kakao-talk.sh not found at $KAKAO_SCRIPT"
+        exit 1
+    fi
+
+    chmod +x "$KAKAO_SCRIPT"
+
+    # 🔥 Run kakao script explicitly with bash (Automator-safe)
+    echo "Running kakao-talk.sh..."
+    /bin/bash "$KAKAO_SCRIPT"
+else
+    echo "ℹ️ KAKAO_TALK_GROUP_NAME is not set; skipping KakaoTalk posting."
 fi
-
-chmod +x "$KAKAO_SCRIPT"
-
-# 🔥 Run kakao script explicitly with bash (Automator-safe)
-echo "Running kakao-talk.sh..."
-/bin/bash "$KAKAO_SCRIPT"
 
 echo "=== Script finished at $(date) ==="

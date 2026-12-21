@@ -325,7 +325,7 @@ test("renderReportHtml renders progress bar with computed percent", () => {
   }
 });
 
-test("renderReportHtml renders indeterminate progress when end date is missing", () => {
+test("renderReportHtml renders no progress bar when end date is missing", () => {
   const prevEnd = process.env.PROJECT_END_DATE;
   delete process.env.PROJECT_END_DATE;
   try {
@@ -333,7 +333,8 @@ test("renderReportHtml renders indeterminate progress when end date is missing",
       ...meta,
       reportDate: "2026-01-06",
     });
-    assert.ok(html.includes('style="width:0%"'));
+    // No end date => progress effort bar is omitted entirely (not rendered as 0%)
+    assert.ok(!html.includes('<div class="effort-bar">\n  <div class="bar-track">'));
     assert.ok(html.includes("→ N/A"));
   } finally {
     if (prevEnd !== undefined) process.env.PROJECT_END_DATE = prevEnd;

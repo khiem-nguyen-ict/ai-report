@@ -8,7 +8,7 @@ Guidance for coding agents working in this repository.
 
 | Goal | Entry Point | Key Files |
 |------|-------------|-----------|
-| **Run full pipeline** | `./run.sh` or `node index.js` | `index.js` → `src/services/ms-team.js` → `src/utils/sanitize.js` → `src/templates/prompt-template.js` → `src/services/cohere.js` → `src/templates/render-report.js` → `src/services/zimbra-send-mail.js` |
+| **Run full pipeline** | `./run.sh` or `node index.js` | `index.js` → `src/services/ms-team.js` → `src/utils/sanitize.js` → `src/templates/prompt-template.js` → `src/services/cohere.js` → `src/templates/render-report.js` → `src/services/zimbra-send-mail.js` (+ optional `renderTeamReport` Teams delivery via `MS_TEAM_REPORT_TO_GROUP`) |
 | **Notify-only (Teams reminder)** | `./run.sh --notify` or `node index.js --notify` | `index.js` → `src/services/ms-team.js:sendReminder()` |
 | **Run offline tests** | `npm test` | `src/tests/test-sanitize.js`, `test-render-report.js`, `test-prompt-template.js` |
 | **Test Cohere API** | `node src/tests/cohere-test.js` | `src/tests/cohere-test.js` → `src/services/cohere.js` |
@@ -30,13 +30,14 @@ Guidance for coding agents working in this repository.
 
 `index.js` orchestrates:
 
-1. **Scrape Teams:** `src/services/ms-team.js` opens Teams in Playwright persistent profile `teams-profile/`, collects last-day messages from `MS_TEAM_GROUP_NAME` (and optionally `ADDITIONAL_MS_TEAM_GROUP_NAME`), writes `app-data/messages.json` and `app-data/messages.txt`.
+1. **Scrape Teams:** `src/services/ms-team.js` opens Teams in Playwright persistent profile `teams-profile/`, collects last-day messages from `MS_TEAM_GROUP_NAME` (and optionally `ADDITIONAL_MS_TEAM_GROUP_NAMES`, comma-separated list), writes `app-data/messages.json` and `app-data/messages.txt`.
 2. **Date/title:** `src/utils/index.js` derives report date from `messages.json` and builds email/report title using week/sprint config from `.env`.
 3. **Sanitize:** `src/utils/sanitize.js` redacts sensitive data from `messages.txt` and writes audit report to `app-data/sanitization-report.json`.
 4. **Prompt build:** `src/templates/prompt-template.js` combines `prompt.txt` (JSON-schema request, no CSS/HTML), env-driven HR config, and sanitized log.
 5. **AI generation (structured JSON):** `src/services/cohere.js` exports `generateReportData(prompt) → Object` (parsed report JSON via `parseReportJson`). Cohere uses the REST API, no browser. On parse failure the raw response is saved to `app-data/llm_raw_response_cohere.txt` and the pipeline aborts.
 6. **Render + validate HTML:** `src/templates/render-report.js` normalizes the JSON and renders the branded HTML locally from `brand.css` + `artifact-template.html` (all content HTML-escaped) to `app-data/report_YYYY-MM-DD.html`; `index.js` aborts if the output is not a valid HTML document.
 7. **Send mail:** `src/services/zimbra-send-mail.js` sends report through Zimbra webmail via Playwright using session dir `.zimbra-session/`. Email delivery is skipped when `ZIMBRA_URL` is unset or blank; the pipeline still completes without sending.
+8. **(Optional) Teams report delivery:** If `MS_TEAM_REPORT_TO_GROUP` is set, `src/services/ms-team.js:renderTeamReport()` sends a formatted plain-text report summary to that Teams group via Playwright. Failures are logged as warnings and do not abort the pipeline.
 
 **Notify-only mode:** `node index.js --notify` (or `./run.sh --notify`) only sends a Cohere-generated PM reminder to Teams and skips report generation/mail/KakaoTalk steps.
 
@@ -89,7 +90,8 @@ ai-report/
 
 Copy from `.env.sample`. Important variables:
 
-- **Teams/scraping:** `MS_TEAM_GROUP_NAME` (required), `ADDITIONAL_MS_TEAM_GROUP_NAME` (optional), `MAX_CHAT_SCROLL_UP`, `FORCE_HARD_RELOAD`.
+- **Teams/scraping:** `MS_TEAM_GROUP_NAME` (required), `ADDITIONAL_MS_TEAM_GROUP_NAMES` (comma-separated, optional), `MAX_CHAT_SCROLL_UP`, `FORCE_HARD_RELOAD`.
+- **Teams report delivery:** `MS_TEAM_REPORT_TO_GROUP` — optional MS Teams group to receive the formatted daily report summary (plain text). Unset or blank skips this step.
 - **Report identity/schedule:** `COMPANY`, `CLIENT`, `PROJECT`, `FROM_NAME`, `PROJECT_START_DATE` (`yyyy/mm/dd` or `YYYY-MM-DD`, required for sprint/week calc), `PROJECT_END_DATE` (optional end date for the report header "Project Period" and progress bar; defaults to `N/A`), `DISPLAY_DATE_FORMAT` (default `DD/MM/YYYY`, display-only via `YYYY`/`YY`/`MM`/`DD` tokens), `START_SPRINT`, `START_WEEK`, `NUMBER_OF_WEEKS_PER_SPRINT`.
 - **Cohere (only engine):** `COHERE_API_KEY` (required; `COHERE_APIKEY` alias also accepted), optional `COHERE_MODEL` (default `command-a-03-2025`).
 - **Email/Zimbra:** `ZIMBRA_URL` (no default; unset or blank skips email delivery and the pipeline completes without sending), `EMAIL_USER`, `EMAIL_PASS`, `TO_RECIPIENTS`, `CC_RECIPIENTS`.
@@ -132,6 +134,7 @@ Copy from `.env.sample`. Important variables:
 - **No lazy imports:** All `require()` calls must be at the top of the file. Do not place `require()` inside function bodies, conditionals, or blocks. Move every import to the module's top-level import block so dependencies are clear and easy to manage.
 - **Browser automation:** Uses Playwright with persistent profiles. First runs may require manual login/CAPTCHA/2FA.
 - **HTML output contract:** Generated report must be a complete HTML document; `index.js` validates with `<!DOCTYPE html>` or `<html>` tag check.
+- **Exports:** `ms-team.js` exports `{ run, sendReminder, renderTeamReport }`.
 
 ---
 
