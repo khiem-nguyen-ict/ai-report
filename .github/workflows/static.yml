@@ -36,8 +36,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # Deploy the exact commit that passed Tests (or the selected ref on manual dispatch).
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # Deploy the default branch (master) that passed Tests. workflow_run
+          # jobs run on the default branch, so github.ref is trusted code and
+          # avoids checking out untrusted workflow_run.head_sha in a privileged
+          # deployment job (CodeQL: "Checkout of untrusted code in a privileged context").
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-node@v4
         with:
