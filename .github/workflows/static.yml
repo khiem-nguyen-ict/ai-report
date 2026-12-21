@@ -1,12 +1,11 @@
-# Simple workflow for deploying static content to GitHub Pages
+# Deploys the CI dummy HTML report (built by src/tests/render-dummy-report.js)
+# to GitHub Pages after the Tests workflow passes on master.
 name: Deploy static content to Pages
 
 on:
-  # Runs on pushes targeting the default branch
-  push:
-    branches: ["master"]
-
-  # Allows you to run this workflow manually from the Actions tab
+  workflow_run:
+    workflows: ["Tests"]
+    types: [completed]
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
@@ -22,8 +21,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
   deploy:
+    # Deploy only after a master push passes Tests, or on manual dispatch.
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'master' &&
+       github.event.workflow_run.conclusion == 'success')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -31,13 +35,43 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Deploy the default branch (master) that passed Tests. workflow_run
+          # jobs run on the default branch, so github.ref is trusted code and
+          # avoids checking out untrusted workflow_run.head_sha in a privileged
+          # deployment job (CodeQL: "Checkout of untrusted code in a privileged context").
+          ref: ${{ github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Render dummy HTML report
+        env:
+          COMPANY: "Acme"
+          CLIENT: "Globex"
+          PROJECT: "Project X (CI dummy)"
+          PROJECT_START_DATE: "2026-01-01"
+          PROJECT_END_DATE: "2026-12-31"
+          DISPLAY_DATE_FORMAT: "DD/MM/YYYY"
+          DEFAULT_HR_ROLE: "Team Member"
+          FROM_NAME: "CI Pipeline"
+          REPORT_DATE: "2026-06-15"
+        run: node src/tests/render-dummy-report.js
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Upload entire repository
-          path: '.'
+          # Deploy only the generated dummy report, not the whole repository.
+          path: app-data/pages
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
