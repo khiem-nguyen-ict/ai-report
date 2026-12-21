@@ -44,13 +44,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dummy-report-html
-          path: app-data/dummy-report.html
+          path: app-data/pages/dummy-report.html
           retention-days: 30
 
       - name: Upload dummy report for static web hosting
         uses: actions/upload-pages-artifact@v3
         with:
-          path: app-data/dummy-report.html
+          path: app-data/pages
 
   deploy-dummy-report:
     if: github.ref == 'refs/heads/main'

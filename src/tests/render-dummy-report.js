@@ -3,7 +3,7 @@ const path = require("path");
 const { renderReportHtml } = require("../templates/render-report");
 
 const FIXTURE_PATH = path.join(__dirname, "fixtures", "dummy-report-data.json");
-const OUTPUT_DIR = path.join(__dirname, "../../app-data");
+const OUTPUT_DIR = path.join(__dirname, "../../app-data/pages");
 const OUTPUT_PATH = path.join(OUTPUT_DIR, "dummy-report.html");
 
 async function main() {
