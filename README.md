@@ -5,42 +5,18 @@
 ## How it works
 
 ```mermaid
-flowchart LR
-    A[Microsoft Teams<br/>scrape messages] --> B[Sanitize<br/>redact PII / secrets / keywords]
-    B --> C[Build Prompt<br/>JSON-schema request]
-    C --> D[Cohere LLM<br/>generate report JSON]
-    D --> E[Render HTML<br/>branded report + validation]
-    E --> F[Send Email<br/>Zimbra Classic webmail]
-    E -.-> H[Send Report Summary<br/>to Teams group (optional)]
-    F -.-> G[KakaoTalk<br/>optional macOS group message]
-
-    classDef scrape fill:#e1f5fe,stroke:#01579b,stroke-width:2px
-    classDef sanitize fill:#fff3e0,stroke:#e65100,stroke-width:2px
-    classDef prompt fill:#f5f5f5,stroke:#424242,stroke-width:2px
-    classDef llm fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
-    classDef render fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
-    classDef email fill:#ffebee,stroke:#b71c1c,stroke-width:2px
-    classDef teams fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px,stroke-dasharray: 5 5
-    classDef kakao fill:#e0f7fa,stroke:#006064,stroke-width:2px,stroke-dasharray: 5 5
-
-    class A scrape
-    class B sanitize
-    class C prompt
-    class D llm
-    class E render
-    class F email
-    class G kakao
-    class H teams
-
-    style G stroke-dasharray: 5 5
-    linkStyle 5 stroke:#006064,stroke-dasharray: 5 5
-    linkStyle 6 stroke:#1b5e20,stroke-dasharray: 5 5
+graph LR
+    A[Microsoft Teams scrape messages] --> B[Sanitize redact PII secrets keywords]
+    B --> C[Build Prompt JSON-schema request]
+    C --> D[Cohere LLM generate report JSON]
+    D --> E[Render HTML branded report validation]
+    E --> F[Send Email Zimbra Classic webmail]
+    E --> H[Send Report Summary to Teams group optional]
+    F --> G[KakaoTalk optional macOS group message]
 ```
 
 > **Pipeline:** `MS Teams → Sanitize → Build Prompt → Cohere LLM → Render HTML → Send Email`  
 > `--notify` mode skips report generation and sends a Cohere-generated PM reminder to Teams only. Optional Teams report summary delivery (`MS_TEAM_REPORT_TO_GROUP`) happens after render; KakaoTalk is macOS-only and optional (runs after the Node pipeline via `run.sh`).
-
-> For day-to-day operations, see [AGENTS.md](./AGENTS.md) — the detailed operations guide covering the directory map, commands table, code conventions, protected paths, and troubleshooting.
 
 ## Features
 
