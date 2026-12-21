@@ -1,0 +1,69 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Render dummy HTML report
+        env:
+          COMPANY: "Acme"
+          CLIENT: "Globex"
+          PROJECT: "Project X (CI dummy)"
+          PROJECT_START_DATE: "2026-01-01"
+          PROJECT_END_DATE: "2026-12-31"
+          DISPLAY_DATE_FORMAT: "DD/MM/YYYY"
+          DEFAULT_HR_ROLE: "Team Member"
+          FROM_NAME: "CI Pipeline"
+          REPORT_DATE: "2026-06-15"
+        run: node src/tests/render-dummy-report.js
+
+      - name: Upload dummy report artifact (download)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dummy-report-html
+          path: app-data/pages/dummy-report.html
+          retention-days: 30
+
+      - name: Upload dummy report for static web hosting
+        # upload-pages-artifact@v3 expects a directory of static files,
+        # not a single file path (a bare file causes "Not a directory" tar error).
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app-data/pages
+
+  deploy-dummy-report:
+    if: github.ref == 'refs/heads/main'
+    needs: [test]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

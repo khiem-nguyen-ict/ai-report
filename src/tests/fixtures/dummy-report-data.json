@@ -1,0 +1,56 @@
+{
+  "overallStatus": "Green",
+  "summary": "CI dummy run completed: all sections exercised, no issues detected.",
+  "issues": "None",
+  "actions": [
+    "Review dummy report output in app-data/dummy-report.html",
+    "Verify every placeholder was substituted"
+  ],
+  "taskGroups": [
+    {
+      "category": "Development",
+      "items": [
+        {
+          "description": "Implement CI dummy report renderer",
+          "status": "Done",
+          "expectedDate": "2026-06-15"
+        },
+        {
+          "description": "Validate HTML output and placeholder substitution",
+          "status": "On-Going",
+          "expectedDate": "soon"
+        }
+      ]
+    },
+    {
+      "category": "Testing",
+      "items": [
+        {
+          "description": "Run syntax check on render-dummy-report.js",
+          "status": "Done",
+          "expectedDate": "N/A"
+        }
+      ]
+    }
+  ],
+  "humanResources": [
+    {
+      "name": "Alice Engineer",
+      "role": "Senior Developer",
+      "billable": true,
+      "effort": 85
+    },
+    {
+      "name": "Bob Tester",
+      "role": "",
+      "billable": "yes",
+      "effort": 150
+    },
+    {
+      "name": "Carol Analyst",
+      "role": "QA Analyst",
+      "billable": false,
+      "effort": 50
+    }
+  ]
+}
