@@ -48,6 +48,8 @@ jobs:
           retention-days: 30
 
       - name: Upload dummy report for static web hosting
+        # upload-pages-artifact@v3 expects a directory of static files,
+        # not a single file path (a bare file causes "Not a directory" tar error).
         uses: actions/upload-pages-artifact@v3
         with:
           path: app-data/pages
