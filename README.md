@@ -30,6 +30,7 @@ graph LR
 - **KakaoTalk Automation**: Optional KakaoTalk group message sending via `cliclick` (macOS only)
 - **Teams Report Summary**: Optional delivery of a formatted plain-text report summary to a Teams group (`MS_TEAM_REPORT_TO_GROUP`)
 - **Data Sanitization**: Redacts sensitive information before sending data to LLM APIs, including PII, secrets, credentials, account information, and project-sensitive keywords
+- **Live Demo**: View a sample generated report at [https://khiem-nguyen-ict.github.io/ai-report/](https://khiem-nguyen-ict.github.io/ai-report/)
 
 ## Pipeline
 
