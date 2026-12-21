@@ -6,11 +6,14 @@
  *  4. Build data prompt (JSON-request, no CSS/HTML embedding)
  *  5. Generate structured report JSON via Cohere AI engine
  *  6. Render final branded HTML locally and validate before sending
+ *  7. (Optional) Send formatted report summary to a Teams group via renderTeamReport (MS_TEAM_REPORT_TO_GROUP)
  */
 require("./src/utils/env-loader").loadEnv();
 const path = require("path");
 const fs = require("fs");
-const { run: runTeams, sendReminder } = require("./src/services/ms-team");
+const readline = require("readline");
+const { chromium } = require("playwright");
+const { run: runTeams, sendReminder, renderTeamReport } = require("./src/services/ms-team");
 const {
   extractLastDateFromMessages,
   getReportTitle,
@@ -21,6 +24,40 @@ const { buildPrompt } = require("./src/templates/prompt-template");
 const { renderReportHtml } = require("./src/templates/render-report");
 const { generateReportData } = require("./src/services/cohere");
 const { run: runZimbra } = require("./src/services/zimbra-send-mail");
+
+// ── Email delivery fallback ──────────────────────────────────────────────
+
+// All three params must be present (non-empty) for the Zimbra mail flow.
+function canSendEmail() {
+  return ["ZIMBRA_URL", "FROM_NAME", "EMAIL_USER"].every(
+    (key) => (process.env[key] || "").trim() !== "",
+  );
+}
+
+async function openReportInBrowser(reportFilename) {
+  const browser = await chromium.launch({ headless: false });
+  const page = await browser.newPage();
+  await page.goto(`file://${path.resolve(reportFilename)}`, {
+    waitUntil: "load",
+    timeout: 30000,
+  });
+  log(`👁️ Report opened in browser: ${reportFilename}`);
+
+  // Keep the window open for the user; only block when stdin is interactive.
+  if (process.stdin.isTTY) {
+    await new Promise((resolve) => {
+      const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout,
+      });
+      rl.question("Press Enter to close the browser: ", () => {
+        rl.close();
+        resolve();
+      });
+    });
+  }
+  await browser.close();
+}
 
 // ── Main pipeline ─────────────────────────────────────────────────────────
 
@@ -97,6 +134,14 @@ async function main(notifyOnly = false) {
     );
   }
 
+  // Persist the generated report JSON for later reuse.
+  fs.writeFileSync(
+    path.join(__dirname, "app-data/daily-report.json"),
+    JSON.stringify(reportData, null, 2),
+    "utf-8",
+  );
+  log(`💾 Report JSON saved: app-data/daily-report.json`);
+
   const html = renderReportHtml(reportData, {
     emailSubject,
     reportTitle: process.env.PROJECT || emailSubject,
@@ -123,7 +168,24 @@ async function main(notifyOnly = false) {
   }
   log(`✅ Report validated as HTML: ${reportFilename}`);
 
-  await runZimbra(emailSubject, reportFilename);
+  // Optional: send formatted report summary to a Teams group via Playwright.
+  if (process.env.MS_TEAM_REPORT_TO_GROUP) {
+    try {
+      await renderTeamReport(process.env.MS_TEAM_REPORT_TO_GROUP);
+    } catch (error) {
+      console.warn(`⚠️  Failed to send report to Teams group "${process.env.MS_TEAM_REPORT_TO_GROUP}": ${error.message}`);
+    }
+  }
+
+
+  if (canSendEmail()) {
+    await runZimbra(emailSubject, reportFilename);
+  } else {
+    log(
+      "ℹ️ Opening the report in the browser instead of emailing.",
+    );
+    await openReportInBrowser(reportFilename);
+  }
 }
 
 const notifyOnly = process.argv.includes("--notify");

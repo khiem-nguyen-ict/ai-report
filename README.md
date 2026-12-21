@@ -11,6 +11,7 @@ flowchart LR
     C --> D[Cohere LLM<br/>generate report JSON]
     D --> E[Render HTML<br/>branded report + validation]
     E --> F[Send Email<br/>Zimbra Classic webmail]
+    E -.-> H[Send Report Summary<br/>to Teams group (optional)]
     F -.-> G[KakaoTalk<br/>optional macOS group message]
 
     classDef scrape fill:#e1f5fe,stroke:#01579b,stroke-width:2px
@@ -19,6 +20,7 @@ flowchart LR
     classDef llm fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
     classDef render fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
     classDef email fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    classDef teams fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px,stroke-dasharray: 5 5
     classDef kakao fill:#e0f7fa,stroke:#006064,stroke-width:2px,stroke-dasharray: 5 5
 
     class A scrape
@@ -28,13 +30,15 @@ flowchart LR
     class E render
     class F email
     class G kakao
+    class H teams
 
     style G stroke-dasharray: 5 5
     linkStyle 5 stroke:#006064,stroke-dasharray: 5 5
+    linkStyle 6 stroke:#1b5e20,stroke-dasharray: 5 5
 ```
 
 > **Pipeline:** `MS Teams → Sanitize → Build Prompt → Cohere LLM → Render HTML → Send Email`  
-> `--notify` mode skips report generation and sends a Cohere-generated PM reminder to Teams only. KakaoTalk is macOS-only and optional (runs after the Node pipeline via `run.sh`).
+> `--notify` mode skips report generation and sends a Cohere-generated PM reminder to Teams only. Optional Teams report summary delivery (`MS_TEAM_REPORT_TO_GROUP`) happens after render; KakaoTalk is macOS-only and optional (runs after the Node pipeline via `run.sh`).
 
 > For day-to-day operations, see [AGENTS.md](./AGENTS.md) — the detailed operations guide covering the directory map, commands table, code conventions, protected paths, and troubleshooting.
 
@@ -48,6 +52,7 @@ flowchart LR
 - **Configurable**: Environment-driven configuration via `.env` (or custom files via `--env-file` / `ENV_FILE`)
 - **Cohere-Generated Reminders**: AI-generated PM-style reminders for MS Teams `--notify` mode
 - **KakaoTalk Automation**: Optional KakaoTalk group message sending via `cliclick` (macOS only)
+- **Teams Report Summary**: Optional delivery of a formatted plain-text report summary to a Teams group (`MS_TEAM_REPORT_TO_GROUP`)
 - **Data Sanitization**: Redacts sensitive information before sending data to LLM APIs, including PII, secrets, credentials, account information, and project-sensitive keywords
 
 ## Pipeline
@@ -58,7 +63,8 @@ flowchart LR
 4. **Build Prompt**: Create a JSON-schema request prompt (no CSS/HTML) from `prompt.txt`, env-driven HR config, and sanitized log
 5. **AI Generation**: Generate structured report JSON via Cohere (`src/services/cohere.js`, `generateReportData(prompt) → Object`)
 6. **Render + Validate HTML**: Render branded HTML locally from `brand.css` + `artifact-template.html`; `index.js` aborts if output is not a valid HTML document
-7. **Email Report**: Send the HTML report through Zimbra Classic webmail via Playwright using `.zimbra-session/`
+7. **(Optional) Teams Report Summary**: Send formatted plain-text report summary to a Teams group (`MS_TEAM_REPORT_TO_GROUP`) via `renderTeamReport` in `ms-team.js`; failures are warnings, not fatal
+8. **Email Report**: Send the HTML report through Zimbra Classic webmail via Playwright using `.zimbra-session/`
 
 ### Cohere
 
@@ -172,13 +178,7 @@ This enables manual review and continuous improvement of detection rules.
     ```
 4. Copy `.env.sample` to `.env` and fill in required values:
     ```env
-    MS_TEAM_GROUP_NAME=Your Team Group Name
-    ADDITIONAL_MS_TEAM_GROUP_NAME=Additional Team Group Name (optional)
-    # Data Sanitization
-    SANITIZATION_MODE=balanced
-    SENSITIVE_KEYWORDS=Project Titan,Acme Client
-    SANITIZATION_ALLOWLIST=support@tmasolutions.com
-    # Project metadata & period (shown in report header/title)
+    # Project Info
     COMPANY=Your Company
     CLIENT=Your Client
     PROJECT=Your Project Name
@@ -188,12 +188,26 @@ This enables manual review and continuous improvement of detection rules.
     START_SPRINT=1
     START_WEEK=1
     NUMBER_OF_WEEKS_PER_SPRINT=2
+
     # Human Resources configuration
     HR_FIXED_PEOPLE=Name:Role:MaxEffort:Billable,Name:Role:MaxEffort:Billable
     HR_CONDITIONAL_PEOPLE=Name:Role:MaxEffort[:Billable],Name:Role:MaxEffort[:Billable]
+
+    # Data Sanitization
+    SANITIZATION_MODE=balanced
+    SENSITIVE_KEYWORDS=Project Titan,Acme Client
+    SANITIZATION_ALLOWLIST=support@tmasolutions.com
+
     # Cohere
     COHERE_API_KEY=your-cohere-trial-key
     COHERE_MODEL=command-a-03-2025
+
+    # MS Teams
+    MS_TEAM_GROUP_NAME=Your Team Group Name
+    ADDITIONAL_MS_TEAM_GROUP_NAMES=Group1,Group2,Group3 (comma-separated, optional)
+    # Optional MS Teams group to receive formatted daily report summary (plain text)
+    MS_TEAM_REPORT_TO_GROUP=
+
     # Email configuration (Zimbra)
     ZIMBRA_URL=https://webmail.example.com
     FROM_NAME=Your Name
@@ -201,6 +215,9 @@ This enables manual review and continuous improvement of detection rules.
     EMAIL_PASS=your-app-password
     TO_RECIPIENTS="Name" <email@example.com>; "Name" <email2@example.com>
     CC_RECIPIENTS="Name" <email@example.com>
+
+    # KakaoTalk
+    KAKAO_TALK_GROUP_NAME=
     ```
 5. First-time setup: Run the application and complete any manual login steps when prompted
     ```bash
@@ -293,8 +310,9 @@ The application will:
 2. Scrape latest-day messages from Teams
 3. Sanitize sensitive data from messages
 4. Generate structured report JSON via the Cohere REST API and render branded HTML locally
-5. Open Zimbra webmail in Playwright, ask for confirmation, and send the report via email
-6. Close browsers and exit
+5. (Optional) Send formatted report summary to a Teams group if `MS_TEAM_REPORT_TO_GROUP` is set
+6. Open Zimbra webmail in Playwright, ask for confirmation, and send the report via email
+7. Close browsers and exit
 
 ## Configuration
 
@@ -304,7 +322,7 @@ The application will:
 |----------|-------------|----------|
 | `ENV_FILE` | Path to a custom `.env` file to load instead of the default `.env` | No |
 | `MS_TEAM_GROUP_NAME` | Primary Microsoft Teams group to scrape | Yes |
-| `ADDITIONAL_MS_TEAM_GROUP_NAME` | Additional Teams group to scrape (optional) | No |
+| `ADDITIONAL_MS_TEAM_GROUP_NAMES` | Additional Teams groups to scrape (comma-separated, optional) | No |
 | `COHERE_API_KEY` | Cohere API key, required for Cohere (`COHERE_APIKEY` alias also accepted; trial key: 1,000 calls/month, 20 req/min) | Yes |
 | `COHERE_MODEL` | Cohere model name (default: `command-a-03-2025`) | No |
 | `MAX_CHAT_SCROLL_UP` | Maximum scroll ups to load messages (default: 5) | No |
@@ -332,6 +350,7 @@ The application will:
 | `SENSITIVE_KEYWORDS` | Comma-separated project-sensitive keywords to redact | No |
 | `SANITIZATION_ALLOWLIST` | Comma-separated strings to never redact | No |
 | `KAKAO_TALK_GROUP_NAME` | Target KakaoTalk group name (macOS `kakao-talk.sh` only) | No |
+| `MS_TEAM_REPORT_TO_GROUP` | Optional MS Teams group to receive the formatted daily report summary (plain text). Unset or blank skips this step. | No |
 | `DEBUG` | Set to `"true"` or `"1"` to enable verbose debug logging in `zimbra-send-mail.js` | No |
 
 ## Dependencies

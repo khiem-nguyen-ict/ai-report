@@ -3,8 +3,12 @@ require("../utils/env-loader").loadEnv();
 
 const { chromium } = require("playwright");
 const fs = require("fs");
-const { cleanupStaleBrowserFiles, log } = require("../utils/index");
+const {
+  cleanupStaleBrowserFiles,
+  log,
+} = require("../utils/index");
 const { generateReminderMessage } = require("./cohere");
+const { normalizeReportData } = require("../templates/render-report");
 
 const PROFILE_DIR = "./teams-profile";
 const MS_TEAM_GROUP_NAME = process.env.MS_TEAM_GROUP_NAME;
@@ -13,8 +17,12 @@ if (!MS_TEAM_GROUP_NAME) {
   console.error("❌ MS_TEAM_GROUP_NAME is not set in environment. Set it in .env and re-run.");
   process.exit(1);
 }
-const ADDITIONAL_MS_TEAM_GROUP_NAME =
-  process.env.ADDITIONAL_MS_TEAM_GROUP_NAME || null;
+const ADDITIONAL_MS_TEAM_GROUP_NAMES = String(
+  process.env.ADDITIONAL_MS_TEAM_GROUP_NAMES || "",
+)
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
 const TIMEOUT = 60_000; // ⏱️ 60s for each click/list action
 const SHELL_TIMEOUT = 30000; // Teams SPA loads slowly / many network connections
 /** Maximum number of scroll ups to lazy-load more messages for the same day (enough for ~1 day of chat). */
@@ -126,8 +134,8 @@ async function hardReloadTeams(context, page) {
     });
   } finally {
     // Restore normal caching and detach the CDP session
-    await cdp.send("Network.setCacheDisabled", { cacheDisabled: false }).catch(() => {});
-    await cdp.detach().catch(() => {});
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: false }).catch(() => { });
+    await cdp.detach().catch(() => { });
   }
   // Let the Teams SPA rehydrate after the reload
   await page.waitForTimeout(6000);
@@ -157,11 +165,11 @@ function deleteSavedProfile() {
 /**
  * Launch Teams browser, navigate, and wait for shell/login.
  * @param {boolean} headless
- * @param {boolean} notifyOnly
+ * @param {boolean} forceSkipHardReload
  * @param {number} slowMo
  * @returns {Promise<{ context, page }>}
  */
-async function launchTeamsBrowser(headless, notifyOnly, slowMo) {
+async function launchTeamsBrowser(headless, forceSkipHardReload, slowMo) {
   const context = await chromium.launchPersistentContext(PROFILE_DIR, {
     headless,
     slowMo,
@@ -201,7 +209,7 @@ async function launchTeamsBrowser(headless, notifyOnly, slowMo) {
     if (headless) {
       // Cannot interact with stdin in headless mode; invalidate profile and retry interactively.
       log("⚠️  Login required while headless; closing context and retrying headless=false...");
-      await context.close().catch(() => {});
+      await context.close().catch(() => { });
       throw new Error("Login required in headless mode");
     }
     log("⚠️  First-time login required in browser...");
@@ -226,15 +234,15 @@ async function launchTeamsBrowser(headless, notifyOnly, slowMo) {
         path: path.join(__dirname, "../../app-data/teams-shell-timeout.png"),
         fullPage: true,
       })
-      .catch(() => {});
-    await context.close().catch(() => {});
+      .catch(() => { });
+    await context.close().catch(() => { });
     throw e;
   }
 
   // Optional cache-bypassed hard reload to recover from stale cached state
   // without invalidating the saved login session (cookies/IndexedDB preserved).
   // Enabled via FORCE_HARD_RELOAD=true. Skipped in notify-only mode.
-  if (!notifyOnly && !freshLogin && process.env.FORCE_HARD_RELOAD === "true") {
+  if (!forceSkipHardReload && !freshLogin && process.env.FORCE_HARD_RELOAD === "true") {
     log(
       "🧹 FORCE_HARD_RELOAD=true: clearing browser cache and hard reloading Teams...",
     );
@@ -245,7 +253,7 @@ async function launchTeamsBrowser(headless, notifyOnly, slowMo) {
   return { context, page };
 }
 
-async function openMSTeamWebBrowser(notifyOnly = false) {
+async function openMSTeamWebBrowser(forceSkipHardReload = false) {
   // Clean up stale browser lock files before launching
   cleanupStaleBrowserFiles(PROFILE_DIR);
 
@@ -259,17 +267,17 @@ async function openMSTeamWebBrowser(notifyOnly = false) {
   let context;
   let page;
   try {
-    ({ context, page } = await launchTeamsBrowser(headless, notifyOnly, slowMo));
+    ({ context, page } = await launchTeamsBrowser(headless, forceSkipHardReload, slowMo));
   } catch (e) {
     if (!reuseProfile) {
       throw e;
     }
     // Saved profile exists but launch/login failed: delete it and retry once interactively.
     log(`⚠️  Teams launch/login failed with saved profile: ${e.message}`);
-    context && (await context.close().catch(() => {}));
+    context && (await context.close().catch(() => { }));
     deleteSavedProfile();
     log("🔁 Retrying with headless=false for manual login...");
-    ({ context, page } = await launchTeamsBrowser(false, notifyOnly, slowMo));
+    ({ context, page } = await launchTeamsBrowser(false, forceSkipHardReload, slowMo));
   }
   return { context, page };
 }
@@ -285,23 +293,30 @@ async function run() {
   await page.waitForTimeout(3000);
 
   // --- Scroll thread to load history, collect messages and keep only the latest day ---
+  log(`✅ Collected messages from additional group: ${MS_TEAM_GROUP_NAME}`);
   const result = await scrollThreadAndCollectLastDayMessages(page);
   let messages = result.messages;
   const referenceLatestDate = result.latestDate;
 
-  if (ADDITIONAL_MS_TEAM_GROUP_NAME) {
-    // --- Chat → open additional correct group by name ---
-    await openGroupChat(page, ADDITIONAL_MS_TEAM_GROUP_NAME);
-    await page.waitForTimeout(3000);
+  // --- Scrape additional groups (comma-separated ADDITIONAL_MS_TEAM_GROUP_NAMES) ---
+  for (const groupName of ADDITIONAL_MS_TEAM_GROUP_NAMES) {
+    try {
+      // --- Chat → open additional correct group by name ---
+      await openGroupChat(page, groupName);
+      await page.waitForTimeout(3000);
 
-    // --- Scroll thread to load history, collect messages ---
-    const additionalResult = await scrollThreadAndCollectLastDayMessages(page);
-    // Filter additional group messages to match the reference group's latest date
-    const filteredAdditional = filterMessagesByDate(
-      additionalResult.messages,
-      referenceLatestDate,
-    );
-    messages = messages.concat(filteredAdditional);
+      // --- Scroll thread to load history, collect messages ---
+      const additionalResult = await scrollThreadAndCollectLastDayMessages(page);
+      // Filter additional group messages to match the reference group's latest date
+      const filteredAdditional = filterMessagesByDate(
+        additionalResult.messages,
+        referenceLatestDate,
+      );
+      messages = messages.concat(filteredAdditional);
+      log(`✅ Collected messages from additional group: ${groupName}`);
+    } catch (err) {
+      console.warn(`⚠️  Failed to collect messages from additional group "${groupName}": ${err.message}. Continuing with remaining groups.`);
+    }
   }
 
   // Print to terminal
@@ -342,7 +357,14 @@ async function openGroupChat(page, name) {
   const byTree = page.getByRole("treeitem", { name: re });
 
   const groupItem = byListItem.first().or(byTree.first());
-  await groupItem.waitFor({ state: "visible", timeout: TIMEOUT });
+  try {
+    await groupItem.waitFor({ state: "visible", timeout: TIMEOUT });
+  } catch (error) {
+    console.warn(
+      `⚠️  openGroupChat: no visible chat/group matching "${name}" within ${TIMEOUT}ms.`,
+    );
+    throw error;
+  }
   await groupItem.scrollIntoViewIfNeeded();
   await groupItem.click({ timeout: TIMEOUT });
 }
@@ -638,6 +660,23 @@ function filterMessagesByDate(messages, targetDayStart) {
   });
 }
 
+async function sendToGroup(text, groupName) {
+  const { context, page } = await openMSTeamWebBrowser(true);
+
+  // --- Chat → open correct group by name ---
+  await openGroupChat(page, groupName);
+  await page.waitForTimeout(3000);
+
+  // Send the reminder message
+  await page.keyboard.type(text);
+  await page.keyboard.press("Enter");
+  log(`✅ Sent reminder message: "${text}"`);
+  // Wait a bit to ensure message is sent before closing
+  await page.waitForTimeout(5000);
+  // Close the browser context after sending the reminder
+  await context.close();
+}
+
 /**
  * Send reminder message to the group chat to remind the team with a Cohere-generated message.
  */
@@ -650,23 +689,45 @@ async function sendReminder() {
     message = "👋 Daily update reminder — please share your progress!";
   }
 
-  const { context, page } = await openMSTeamWebBrowser(true);
-
-  // --- Chat → open correct group by name ---
-  await openGroupChat(page, MS_TEAM_GROUP_NAME);
-  await page.waitForTimeout(3000);
-
-  // Send the reminder message
-  await page.keyboard.type(message, { delay: 100 });
-  await page.keyboard.press("Enter");
-  log(`✅ Sent reminder message: "${message}"`);
-  // Wait a bit to ensure message is sent before closing
-  await page.waitForTimeout(5000);
-  // Close the browser context after sending the reminder
-  await context.close();
+  sendToGroup(message, MS_TEAM_GROUP_NAME);
 }
 
-module.exports = { run, sendReminder };
+/**
+ * Read app-data/daily-report.json, build a plain-text Teams/Slack summary and
+ * send it to the given group chat via Playwright. Throws if the report JSON is
+ * missing or invalid so the caller can warn-and-continue.
+ * @param {string} groupName
+ */
+async function renderTeamReport(groupName) {
+  const reportPath = path.join(__dirname, "../../app-data/daily-report.json");
+  let raw;
+  try {
+    raw = fs.readFileSync(reportPath, "utf-8");
+  } catch (error) {
+    throw new Error(`daily-report.json not found: ${error.message}`);
+  }
+  let reportData;
+  try {
+    reportData = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(`Invalid JSON in daily-report.json: ${error.message}`);
+  }
+
+  const normalized = normalizeReportData(reportData);
+  const statusEmoji = { Green: "🟢", Yellow: "🟡", Orange: "🟠", Red: "🔴" };
+  const statusEmojiChar = statusEmoji[normalized.overallStatus] || "🟢";
+
+  const parts = [];
+  parts.push(`Status: ${statusEmojiChar} ${normalized.overallStatus}`);
+  parts.push(`Summary: ${normalized.summary}`);
+  parts.push(`Issues: ${normalized.issues}`);
+
+  const summary = parts.join(" - ");
+
+  await sendToGroup(summary, groupName);
+}
+
+module.exports = { run, sendReminder, renderTeamReport };
 
 if (require.main === module) {
   run().catch(console.error);
