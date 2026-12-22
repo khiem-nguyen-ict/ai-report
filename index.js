@@ -9,6 +9,7 @@
  *  7. (Optional) Send formatted report summary to a Teams group via renderTeamReport (MS_TEAM_REPORT_TO_GROUP)
  */
 require("./src/utils/env-loader").loadEnv();
+const { PAGE_LOAD_DEFAULT } = require("./src/utils/timeouts");
 const path = require("path");
 const fs = require("fs");
 const readline = require("readline");
@@ -39,7 +40,7 @@ async function openReportInBrowser(reportFilename) {
   const page = await browser.newPage();
   await page.goto(`file://${path.resolve(reportFilename)}`, {
     waitUntil: "load",
-    timeout: 30000,
+    timeout: PAGE_LOAD_DEFAULT,
   });
   log(`👁️ Report opened in browser: ${reportFilename}`);
 

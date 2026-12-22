@@ -7,6 +7,20 @@ const {
   cleanupStaleBrowserFiles,
   log,
 } = require("../utils/index");
+const {
+  APP_LOAD_TEAMS_MESSAGE_PANE,
+  APP_LOAD_TEAMS_SHELL,
+  DELAY_EXTRA,
+  DELAY_FAST,
+  DELAY_MEDIUM,
+  DELAY_LONG,
+  DELAY_NORMAL,
+  PERSONAL_ACCOUNT_WAIT_MS,
+  PAGE_LOAD_TEAMS,
+  TENANT_PICKER_WAIT_MS,
+  UI_ACTION_DEFAULT,
+  UI_ACTION_PICKER_HINT,
+} = require("../utils/timeouts");
 const { generateReminderMessage } = require("./cohere");
 const { normalizeReportData } = require("../templates/render-report");
 
@@ -23,15 +37,12 @@ const ADDITIONAL_MS_TEAM_GROUP_NAMES = String(
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
-const TIMEOUT = 60_000; // ⏱️ 60s for each click/list action
-const SHELL_TIMEOUT = 30000; // Teams SPA loads slowly / many network connections
 /** Maximum number of scroll ups to lazy-load more messages for the same day (enough for ~1 day of chat). */
 const MAX_CHAT_SCROLL_UP = parseInt(process.env.MAX_CHAT_SCROLL_UP, 5) || 5;
 
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-
 
 /** Chat button on the rail (Teams work + personal, UI changes data-tid depending on version). */
 function chatNavLocator(page) {
@@ -48,7 +59,7 @@ function chatNavLocator(page) {
 async function waitForTeamsShell(page) {
   await chatNavLocator(page).first().waitFor({
     state: "visible",
-    timeout: SHELL_TIMEOUT,
+    timeout: APP_LOAD_TEAMS_SHELL,
   });
 }
 
@@ -56,7 +67,7 @@ async function waitForTeamsShell(page) {
  * Work/School vs Personal selection screen: do not click (DOM changes often)
  * — send Enter key to select Microsoft's default focused element.
  */
-async function choosePersonalMicrosoftAccountIfShown(page, waitMs = 18_000) {
+async function choosePersonalMicrosoftAccountIfShown(page, waitMs = PERSONAL_ACCOUNT_WAIT_MS) {
   const emailInput = page.locator('input#i0116, input[name="loginfmt"]');
   const pickerHint = page.getByText(
     /Work or school account|Personal Microsoft account|Tài khoản cơ quan|Tài khoản Microsoft cá nhân/i,
@@ -65,24 +76,24 @@ async function choosePersonalMicrosoftAccountIfShown(page, waitMs = 18_000) {
   const deadline = Date.now() + waitMs;
   while (Date.now() < deadline) {
     if (!/login\.microsoftonline\.com/i.test(page.url())) {
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(DELAY_FAST);
       continue;
     }
     if (await emailInput.isVisible().catch(() => false)) {
       return false;
     }
     try {
-      await pickerHint.first().waitFor({ state: "visible", timeout: 2500 });
+      await pickerHint.first().waitFor({ state: "visible", timeout: UI_ACTION_PICKER_HINT });
     } catch {
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(DELAY_FAST);
       continue;
     }
     if (await emailInput.isVisible().catch(() => false)) {
       return false;
     }
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(DELAY_FAST);
     await page.keyboard.press("Enter");
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(DELAY_NORMAL);
     return true;
   }
   return false;
@@ -92,7 +103,7 @@ async function choosePersonalMicrosoftAccountIfShown(page, waitMs = 18_000) {
  * Tenant selection menu (Fluent): automatically click Personal if found
  * `role="menuitem"` containing `[data-tid="personal-tenant"]`.
  */
-async function clickPersonalTenantMenuIfShown(page, waitMs = 25_000) {
+async function clickPersonalTenantMenuIfShown(page, waitMs = TENANT_PICKER_WAIT_MS) {
   const personalItem = page
     .locator('[role="menuitem"]')
     .filter({ has: page.locator('[data-tid="personal-tenant"]') })
@@ -101,12 +112,12 @@ async function clickPersonalTenantMenuIfShown(page, waitMs = 25_000) {
   const deadline = Date.now() + waitMs;
   while (Date.now() < deadline) {
     if (await personalItem.isVisible().catch(() => false)) {
-      await personalItem.click({ timeout: TIMEOUT });
-      await page.waitForTimeout(1000);
+      await personalItem.click({ timeout: UI_ACTION_DEFAULT });
+      await page.waitForTimeout(DELAY_NORMAL);
       log("✅ Selected Personal tenant (Fluent menu).");
       return true;
     }
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(DELAY_FAST);
   }
   return false;
 }
@@ -130,7 +141,7 @@ async function hardReloadTeams(context, page) {
     await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
     await page.reload({
       waitUntil: "domcontentloaded",
-      timeout: TIMEOUT,
+      timeout: PAGE_LOAD_TEAMS,
     });
   } finally {
     // Restore normal caching and detach the CDP session
@@ -138,7 +149,7 @@ async function hardReloadTeams(context, page) {
     await cdp.detach().catch(() => { });
   }
   // Let the Teams SPA rehydrate after the reload
-  await page.waitForTimeout(6000);
+  await page.waitForTimeout(DELAY_EXTRA);
 }
 
 /** Returns true if a saved Teams profile directory exists and is non-empty. */
@@ -179,17 +190,17 @@ async function launchTeamsBrowser(headless, forceSkipHardReload, slowMo) {
 
   const page = context.pages()[0] || (await context.newPage());
 
-  // Set default timeout to 2 minutes for all actions
-  page.setDefaultTimeout(TIMEOUT);
-  page.setDefaultNavigationTimeout(TIMEOUT);
+  // Set default timeout to 60 seconds for all actions
+  page.setDefaultTimeout(UI_ACTION_DEFAULT);
+  page.setDefaultNavigationTimeout(PAGE_LOAD_TEAMS);
 
   log("🚀 Opening Teams...");
   // Teams keeps WebSocket → networkidle is unreliable; wait for DOM then Chat rail.
   await page.goto("https://teams.microsoft.com", {
     waitUntil: "domcontentloaded",
-    timeout: TIMEOUT,
+    timeout: PAGE_LOAD_TEAMS,
   });
-  await page.waitForTimeout(6000);
+  await page.waitForTimeout(DELAY_LONG);
 
   // Fluent tenant list (Personal / Work) — click Personal if visible.
   let pickedPersonalTenant = await clickPersonalTenantMenuIfShown(page);
@@ -290,7 +301,7 @@ async function run() {
 
   // --- Chat → open correct group by name ---
   await openGroupChat(page, MS_TEAM_GROUP_NAME);
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(DELAY_LONG);
 
   // --- Scroll thread to load history, collect messages and keep only the latest day ---
   log(`✅ Collected messages from additional group: ${MS_TEAM_GROUP_NAME}`);
@@ -303,7 +314,7 @@ async function run() {
     try {
       // --- Chat → open additional correct group by name ---
       await openGroupChat(page, groupName);
-      await page.waitForTimeout(3000);
+      await page.waitForTimeout(DELAY_LONG);
 
       // --- Scroll thread to load history, collect messages ---
       const additionalResult = await scrollThreadAndCollectLastDayMessages(page);
@@ -347,8 +358,8 @@ async function run() {
 
 /** Click Chat on app bar then select conversation/group matching name. */
 async function openGroupChat(page, name) {
-  await chatNavLocator(page).first().click({ timeout: TIMEOUT });
-  await page.waitForTimeout(1200);
+  await chatNavLocator(page).first().click({ timeout: UI_ACTION_DEFAULT });
+  await page.waitForTimeout(DELAY_MEDIUM);
 
   const re = new RegExp(escapeRegex(name), "i");
   const byListItem = page
@@ -358,15 +369,15 @@ async function openGroupChat(page, name) {
 
   const groupItem = byListItem.first().or(byTree.first());
   try {
-    await groupItem.waitFor({ state: "visible", timeout: TIMEOUT });
+    await groupItem.waitFor({ state: "visible", timeout: UI_ACTION_DEFAULT });
   } catch (error) {
     console.warn(
-      `⚠️  openGroupChat: no visible chat/group matching "${name}" within ${TIMEOUT}ms.`,
+      `⚠️  openGroupChat: no visible chat/group matching "${name}" within ${UI_ACTION_DEFAULT}ms.`,
     );
     throw error;
   }
   await groupItem.scrollIntoViewIfNeeded();
-  await groupItem.click({ timeout: TIMEOUT });
+  await groupItem.click({ timeout: UI_ACTION_DEFAULT });
 }
 
 /** Message list (Fluent UI / new Teams): scroll runway + each bubble `chat-pane-message`. */
@@ -380,16 +391,16 @@ async function waitForMessagePane(page) {
   try {
     await messageListLocator(page).waitFor({
       state: "visible",
-      timeout: 25_000,
+      timeout: APP_LOAD_TEAMS_MESSAGE_PANE,
     });
     await page
       .locator('[data-tid="chat-pane-message"]')
       .first()
-      .waitFor({ state: "visible", timeout: TIMEOUT });
+      .waitFor({ state: "visible", timeout: UI_ACTION_DEFAULT });
   } catch {
     await page.locator('[data-tid="messageThread"]').first().waitFor({
       state: "visible",
-      timeout: SHELL_TIMEOUT,
+      timeout: APP_LOAD_TEAMS_SHELL,
     });
   }
 }
@@ -601,7 +612,7 @@ async function scrollChatPaneTowardStart(page) {
 async function scrollThreadAndCollectLastDayMessages(page) {
   await waitForMessagePane(page);
   await page.keyboard.press("End");
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(DELAY_EXTRA);
 
   const seen = new Set();
   const merged = [];
@@ -625,13 +636,13 @@ async function scrollThreadAndCollectLastDayMessages(page) {
   await scrollChatPaneTowardStart(page);
   // Increased from 550ms: Teams needs time to mount newly fetched message nodes
   // after the initial scroll before the first extraction.
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(DELAY_LONG);
 
   await mergeBatch();
 
   for (let pass = 0; pass < MAX_CHAT_SCROLL_UP; pass++) {
     await scrollChatPaneTowardStart(page);
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(DELAY_LONG);
     await mergeBatch();
   }
 
@@ -665,14 +676,14 @@ async function sendToGroup(text, groupName) {
 
   // --- Chat → open correct group by name ---
   await openGroupChat(page, groupName);
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(DELAY_LONG);
 
   // Send the reminder message
   await page.keyboard.type(text);
   await page.keyboard.press("Enter");
   log(`✅ Sent reminder message: "${text}"`);
   // Wait a bit to ensure message is sent before closing
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(DELAY_EXTRA);
   // Close the browser context after sending the reminder
   await context.close();
 }
