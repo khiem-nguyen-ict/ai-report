@@ -14,6 +14,20 @@ const readline = require("readline");
 const { chromium } = require("playwright");
 const { exec } = require("child_process");
 
+const {
+  APP_LOAD_ZIMBRA_TOOLBAR,
+  DELAY_EXTRA,
+  DELAY_FAST,
+  DELAY_LONG,
+  DELAY_MEDIUM,
+  DELAY_NORMAL,
+  LOGIN_AUTO_FILL,
+  LOGIN_CHECK,
+  LOGIN_MANUAL,
+  PAGE_LOAD_ZIMBRA,
+  UI_ACTION_SEND,
+} = require("../utils/timeouts");
+
 // ─────────────────────────────────────────────
 //  CONFIGURATION
 // ─────────────────────────────────────────────
@@ -96,7 +110,7 @@ async function isLoggedIn(page, zimbraHostname) {
           ) !== null
         );
       },
-      { timeout: 6000, polling: 500 },
+      { timeout: LOGIN_CHECK, polling: 500 },
     );
     log("[isLoggedIn] App elements found - returning true");
     return true;
@@ -123,7 +137,7 @@ async function autoFillLoginForm(page) {
 
   try {
     // Wait a bit for the login form to fully load
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(DELAY_NORMAL);
 
     // Check for Zimbra Classic login form
     const isClassicLogin = await page.evaluate(() => {
@@ -322,7 +336,7 @@ async function autoFillLoginForm(page) {
     }
 
     // Wait for navigation to complete
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(DELAY_LONG);
 
     log("[AUTO-FILL] Login form submitted successfully");
     return true;
@@ -357,7 +371,7 @@ async function waitForLogin(page) {
           !window.location.href.includes("loginOp") &&
           !window.location.href.includes("/login") &&
           document.title !== "Zimbra Web Client Sign In",
-        { timeout: 60000, polling: 1000 },
+        { timeout: LOGIN_AUTO_FILL, polling: 1000 },
       );
     } else {
       // Fallback to manual login
@@ -369,7 +383,7 @@ async function waitForLogin(page) {
           !window.location.href.includes("loginOp") &&
           !window.location.href.includes("/login") &&
           document.title !== "Zimbra Web Client Sign In",
-        { timeout: 180000, polling: 1000 },
+        { timeout: LOGIN_MANUAL, polling: 1000 },
       );
     }
   } else {
@@ -379,7 +393,7 @@ async function waitForLogin(page) {
         !window.location.href.includes("loginOp") &&
         !window.location.href.includes("/login") &&
         document.title !== "Zimbra Web Client Sign In",
-      { timeout: 180000, polling: 1000 },
+      { timeout: LOGIN_MANUAL, polling: 1000 },
     );
   }
 
@@ -395,9 +409,9 @@ async function waitForLogin(page) {
         ) !== null
       );
     },
-    { timeout: 60000, polling: 500 },
+    { timeout: APP_LOAD_ZIMBRA_TOOLBAR, polling: 500 },
   );
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(DELAY_MEDIUM);
 }
 
 async function fillComposeField(page, type, value) {
@@ -444,7 +458,7 @@ async function fillComposeField(page, type, value) {
 
   log(`  ✍️  Filled ${type.toUpperCase()} field`);
 
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(DELAY_FAST);
 }
 
 // ─────────────────────────────────────────────
@@ -484,7 +498,7 @@ async function composeAndSend(
   }
   if (!clicked) throw new Error("Could not find New Message/Compose button");
 
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(DELAY_LONG);
 
   await fillComposeField(page, "to", recipients);
   if (cc_recipients.trim()) {
@@ -499,7 +513,7 @@ async function composeAndSend(
   const htmlPage = await browser.newPage();
   await htmlPage.bringToFront();
   await htmlPage.goto(htmlFileUrl, { waitUntil: "networkidle" });
-  await htmlPage.waitForTimeout(800);
+  await htmlPage.waitForTimeout(DELAY_NORMAL);
   log("  📄 Opened HTML file in a new tab");
 
   // Step 2: Select All then Copy
@@ -508,7 +522,7 @@ async function composeAndSend(
   let hasSelection = false;
   let selection = null;
   for (let i = 1; i <= 5 && !hasSelection; i++) {
-    await htmlPage.waitForTimeout(500);
+    await htmlPage.waitForTimeout(DELAY_FAST);
     hasSelection = await htmlPage.evaluate(() => {
       selection = window.getSelection();
       return selection && selection.toString().length > 0;
@@ -523,7 +537,7 @@ async function composeAndSend(
   }
 
   await htmlPage.keyboard.press(`${MOD}+c`);
-  await htmlPage.waitForTimeout(2000);
+  await htmlPage.waitForTimeout(DELAY_LONG);
   log(`  📋 Executed ${MOD}+A + ${MOD}+C on HTML content`);
 
   // Step 3: Close HTML tab
@@ -537,17 +551,17 @@ async function composeAndSend(
 
   if ((await editorBody.count()) > 0) {
     await editorBody.click();
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(DELAY_NORMAL);
     await editorBody.press(`${MOD}+a`); // Clear old content
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(DELAY_MEDIUM);
     await editorBody.press(`${MOD}+v`); // Paste from clipboard
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(DELAY_NORMAL);
     log("  ✍️  Pasted content into Zimbra editor");
     await editorBody.press(`${MOD}+ArrowUp`);
   } else {
     throw new Error("Could not find email body editor (iframe)");
   }
-  await page.waitForTimeout(5000); // Wait for to have a look first, and the pasting can works well!!
+  await page.waitForTimeout(DELAY_EXTRA); // Wait for to have a look first, and the pasting can works well!!
 
   // Click Send button
   const sendSelectors = [
@@ -579,7 +593,7 @@ async function composeAndSend(
 
         log("\n✅ Proceeding to send email...\n");
 
-        await btn.click({ timeout: 5000 });
+        await btn.click({ timeout: UI_ACTION_SEND });
         sent = true;
 
         log(`🚀 Clicked Send (selector: ${sel})`);
@@ -607,7 +621,7 @@ async function composeAndSend(
   }
 
   // Wait for compose window to close
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(DELAY_LONG);
 }
 
 // ─────────────────────────────────────────────
@@ -739,9 +753,9 @@ async function run(emailSubject, reportFile) {
     log(`🌐 Opening: ${zimbraUrl}`);
     await page.goto(zimbraUrl, {
       waitUntil: "domcontentloaded",
-      timeout: 60000 * 5, // 5 minutes
+      timeout: PAGE_LOAD_ZIMBRA, // 5 minutes
     });
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(DELAY_LONG);
 
     // Explicitly grant clipboard permissions for this origin.
     // The permissions passed at launchPersistentContext() are global defaults,

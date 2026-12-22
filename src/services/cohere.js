@@ -12,6 +12,7 @@
 const axios = require("axios");
 require("../utils/env-loader").loadEnv();
 const { parseReportJson } = require("../templates/render-report");
+const { API_REQUEST_COHERE } = require("../utils/timeouts");
 const {
   getCurrentDayOfWeek,
   getCurrentWeekAndSprint,
@@ -22,7 +23,6 @@ const COHERE_API_URL = "https://api.cohere.com/v2/chat";
 const DEFAULT_MODEL = "command-a-03-2025";
 const DEFAULT_TEMPERATURE = 0.3;
 const DEFAULT_MAX_TOKENS = 8192;
-const REQUEST_TIMEOUT_MS = 300_000;
 const DEFAULT_MAX_RETRIES = 3;
 const DEFAULT_RETRY_BASE_DELAY_MS = 4000;
 
@@ -165,7 +165,7 @@ async function callCohere(options = {}) {
 
   const payload = { model, messages, temperature, max_tokens: maxTokens };
   const config = {
-    timeout: REQUEST_TIMEOUT_MS,
+    timeout: API_REQUEST_COHERE,
     headers: {
       Authorization: `Bearer ${getApiKey()}`,
       "Content-Type": "application/json",
