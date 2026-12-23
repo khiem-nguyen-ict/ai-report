@@ -28,9 +28,11 @@ const { run: runZimbra } = require("./src/services/zimbra-send-mail");
 
 // ── Email delivery fallback ──────────────────────────────────────────────
 
-// All three params must be present (non-empty) for the Zimbra mail flow.
+// All two params must be present (non-empty) for the Zimbra mail flow.
+// EMAIL_USER/EMAIL_PASS are no longer stored; Zimbra login is manual and
+// the session persists in .zimbra-session/.
 function canSendEmail() {
-  return ["ZIMBRA_URL", "FROM_NAME", "EMAIL_USER"].every(
+  return ["ZIMBRA_URL", "FROM_NAME"].every(
     (key) => (process.env[key] || "").trim() !== "",
   );
 }

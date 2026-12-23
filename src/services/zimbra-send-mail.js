@@ -21,7 +21,6 @@ const {
   DELAY_LONG,
   DELAY_MEDIUM,
   DELAY_NORMAL,
-  LOGIN_AUTO_FILL,
   LOGIN_CHECK,
   LOGIN_MANUAL,
   PAGE_LOAD_ZIMBRA,
@@ -34,8 +33,6 @@ const {
 const CONFIG = {
   fromName: process.env.FROM_NAME || "Khiem Nguyen Thanh",
   sessionDir: path.resolve(__dirname, "../../.zimbra-session"), // store cookies/session
-  emailUser: process.env.EMAIL_USER || "",
-  emailPass: process.env.EMAIL_PASS || "",
 };
 
 function loadHtmlBody(target) {
@@ -121,236 +118,10 @@ async function isLoggedIn(page, zimbraHostname) {
 }
 
 // ─────────────────────────────────────────────
-//  AUTO-FILL LOGIN FORM
-// ─────────────────────────────────────────────
-async function autoFillLoginForm(page) {
-  // Check if credentials are configured
-  if (!CONFIG.emailUser || !CONFIG.emailPass) {
-    log("[AUTO-FILL] Email credentials not configured in .env");
-    log(
-      "[AUTO-FILL] Please set EMAIL_USER and EMAIL_PASS in .env file",
-    );
-    return false;
-  }
-
-  log("[AUTO-FILL] Attempting to auto-fill login form...");
-
-  try {
-    // Wait a bit for the login form to fully load
-    await page.waitForTimeout(DELAY_NORMAL);
-
-    // Check for Zimbra Classic login form
-    const isClassicLogin = await page.evaluate(() => {
-      // Zimbra Classic: typically has name="username" or "email" input
-      const usernameInput = document.querySelector(
-        'input[name="username"], input[name="email"], input[id*="username"], input[id*="email"]',
-      );
-      const passwordInput = document.querySelector(
-        'input[name="password"], input[type="password"]',
-      );
-      return !!usernameInput && !!passwordInput;
-    });
-
-    // Check for modern Zimbra login form
-    const isModernLogin = await page.evaluate(() => {
-      // Modern Zimbra: typically has name="username" or "user" input
-      const usernameInput = document.querySelector(
-        'input[name="username"], input[name="user"], input[id*="username"], input[type="email"], input[type="text"]',
-      );
-      const passwordInput = document.querySelector('input[type="password"]');
-      return !!usernameInput && !!passwordInput;
-    });
-
-    if (!isClassicLogin && !isModernLogin) {
-      log(
-        "[AUTO-FILL] Login form not found or credentials not configured",
-      );
-      return false;
-    }
-
-    // Find and fill username/email field - Zimbra Classic
-    const usernameSelectors = [
-      'input[name="username"]',
-      'input[name="email"]',
-      'input[id*="username"]',
-      'input[id*="email"]',
-      'input[type="email"]',
-      'input[type="text"]',
-    ];
-
-    let usernameFilled = false;
-    for (const selector of usernameSelectors) {
-      const input = page.locator(selector).first();
-      if ((await input.count()) > 0 && (await input.isVisible())) {
-        await input.fill(CONFIG.emailUser);
-        log(`[AUTO-FILL] Filled username/email: ${CONFIG.emailUser}`);
-        usernameFilled = true;
-        break;
-      }
-    }
-
-    if (!usernameFilled) {
-      log("[AUTO-FILL] Could not find username/email field");
-      return false;
-    }
-
-    // Find and fill password field
-    const passwordSelectors = [
-      'input[name="password"]',
-      'input[type="password"]',
-    ];
-
-    let passwordFilled = false;
-    for (const selector of passwordSelectors) {
-      const input = page.locator(selector).first();
-      if ((await input.count()) > 0 && (await input.isVisible())) {
-        await input.fill(CONFIG.emailPass);
-        log("[AUTO-FILL] Filled password field");
-        passwordFilled = true;
-        break;
-      }
-    }
-
-    if (!passwordFilled) {
-      log("[AUTO-FILL] Could not find password field");
-      return false;
-    }
-
-    // Look for and check "Remember me" or "Save user" checkbox
-    // These selectors are specifically for Zimbra's "Save user" / "Remember me" functionality
-    const rememberMeSelectors = [
-      // Most specific - Zimbra's save user checkbox
-      'input[name="saveUser"]',
-      'input[name="zremember"]',
-      'input[id*="saveUser"]',
-      'input[id*="remember"]',
-      // Common remember me patterns
-      'input[name="remember"]',
-      'input[name="rememberMe"]',
-      'input[name="remember_me"]',
-      // Checkbox in label with text
-      'input[type="checkbox"] + label',
-      'label > input[type="checkbox"]',
-    ];
-
-    let checkboxChecked = false;
-    for (const selector of rememberMeSelectors) {
-      const element = page.locator(selector).first();
-      if ((await element.count()) > 0 && (await element.isVisible())) {
-        // Check if it's a checkbox or a label wrapping a checkbox
-        const isCheckboxAndChecked = await element.evaluate((el) => {
-          // If it's directly a checkbox
-          if (el.type === "checkbox") {
-            return { isCheckbox: true, checked: el.checked };
-          }
-          // If it's a label, check if it contains a checkbox
-          if (el.tagName === "LABEL") {
-            const checkbox = el.querySelector('input[type="checkbox"]');
-            if (checkbox) {
-              return { isCheckbox: true, checked: checkbox.checked };
-            }
-          }
-          return { isCheckbox: false, checked: false };
-        });
-
-        if (isCheckboxAndChecked.isCheckbox && !isCheckboxAndChecked.checked) {
-          // If it's a label, click the label to toggle the checkbox
-          // If it's a checkbox, click it directly
-          await element.click({ force: true });
-          log(
-            "[AUTO-FILL] Checked 'Save user' / 'Remember me' checkbox",
-          );
-          checkboxChecked = true;
-        } else if (
-          isCheckboxAndChecked.isCheckbox &&
-          isCheckboxAndChecked.checked
-        ) {
-          log(
-            "[AUTO-FILL] 'Save user' / 'Remember me' already checked",
-          );
-          checkboxChecked = true;
-        }
-        if (checkboxChecked) break;
-      }
-    }
-
-    // Fallback: Try to find checkbox by looking at label text
-    if (!checkboxChecked) {
-      const labelSelectors = [
-        'label:has-text("Save user")',
-        'label:has-text("Remember me")',
-        'label:has-text("Remember")',
-        'span:has-text("Save user")',
-        'span:has-text("Remember me")',
-      ];
-
-      for (const labelSelector of labelSelectors) {
-        const label = page.locator(labelSelector).first();
-        if ((await label.count()) > 0 && (await label.isVisible())) {
-          // Click the label to toggle the associated checkbox
-          await label.click({ force: true });
-          log("[AUTO-FILL] Checked checkbox via label text");
-          checkboxChecked = true;
-          break;
-        }
-      }
-    }
-
-    if (!checkboxChecked) {
-      log(
-        "[AUTO-FILL] Warning: Could not find 'Save user' / 'Remember me' checkbox",
-      );
-    }
-
-    // Submit the login form
-    const submitSelectors = [
-      'input[type="submit"]',
-      'button[type="submit"]',
-      'button:has-text("Sign In")',
-      'button:has-text("Login")',
-      'input[value="Sign In"]',
-      'input[value="Login"]',
-      'a:has-text("Sign In")',
-      'div[role="button"]:has-text("Sign In")',
-      'div:has-text("Sign In")',
-      'td:has-text("Sign In")',
-    ];
-
-    let submitted = false;
-    for (const selector of submitSelectors) {
-      const btn = page.locator(selector).first();
-      if ((await btn.count()) > 0 && (await btn.isVisible())) {
-        await btn.click();
-        log(
-          `[AUTO-FILL] Clicked submit button (selector: ${selector})`,
-        );
-        submitted = true;
-        break;
-      }
-    }
-
-    if (!submitted) {
-      // Try pressing Enter in password field
-      await page.keyboard.press("Enter");
-      log("[AUTO-FILL] Pressed Enter to submit form");
-    }
-
-    // Wait for navigation to complete
-    await page.waitForTimeout(DELAY_LONG);
-
-    log("[AUTO-FILL] Login form submitted successfully");
-    return true;
-  } catch (error) {
-    console.error("[AUTO-FILL] Error during auto-fill:", error.message);
-    return false;
-  }
-}
-
-// ─────────────────────────────────────────────
 //  WAIT FOR LOGIN (show login URL, wait for user action)
 // ─────────────────────────────────────────────
 async function waitForLogin(page) {
-  // Check if login form is present and try to auto-fill
+  // Detect whether we are on the login form (informational only; no auto-fill).
   const loginFormPresent = await page.evaluate(() => {
     const usernameInput = document.querySelector(
       'input[name="username"], input[name="email"], input[type="email"], input[type="text"]',
@@ -362,40 +133,19 @@ async function waitForLogin(page) {
   });
 
   if (loginFormPresent) {
-    log("[WAIT-FOR-LOGIN] Login form detected");
-    const autoFilled = await autoFillLoginForm(page);
-    if (autoFilled) {
-      // Wait for login to complete after auto-fill
-      await page.waitForFunction(
-        () =>
-          !window.location.href.includes("loginOp") &&
-          !window.location.href.includes("/login") &&
-          document.title !== "Zimbra Web Client Sign In",
-        { timeout: LOGIN_AUTO_FILL, polling: 1000 },
-      );
-    } else {
-      // Fallback to manual login
-      log(
-        "[WAIT-FOR-LOGIN] Auto-fill failed, waiting for manual login...",
-      );
-      await page.waitForFunction(
-        () =>
-          !window.location.href.includes("loginOp") &&
-          !window.location.href.includes("/login") &&
-          document.title !== "Zimbra Web Client Sign In",
-        { timeout: LOGIN_MANUAL, polling: 1000 },
-      );
-    }
+    log("[WAIT-FOR-LOGIN] Login form detected — waiting for manual login...");
   } else {
-    // Wait for URL to change from login page
-    await page.waitForFunction(
-      () =>
-        !window.location.href.includes("loginOp") &&
-        !window.location.href.includes("/login") &&
-        document.title !== "Zimbra Web Client Sign In",
-      { timeout: LOGIN_MANUAL, polling: 1000 },
-    );
+    log("[WAIT-FOR-LOGIN] Waiting for login page to complete...");
   }
+
+  // Single manual wait: user enters credentials, checks remember, submits.
+  await page.waitForFunction(
+    () =>
+      !window.location.href.includes("loginOp") &&
+      !window.location.href.includes("/login") &&
+      document.title !== "Zimbra Web Client Sign In",
+    { timeout: LOGIN_MANUAL, polling: 1000 },
+  );
 
   // Wait for "Loading..." to disappear and toolbar to appear
   await page.waitForFunction(
