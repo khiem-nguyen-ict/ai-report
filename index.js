@@ -8,6 +8,11 @@
  *  6. Render final branded HTML locally and validate before sending
  *  7. (Optional) Send formatted report summary to a Teams group via renderTeamReport (MS_TEAM_REPORT_TO_GROUP)
  */
+const isDemoFlag = process.argv.includes("--demo");
+if (isDemoFlag) {
+  process.env.DEMO_MODE = "true";
+}
+
 require("./src/utils/env-loader").loadEnv();
 const { PAGE_LOAD_DEFAULT } = require("./src/utils/timeouts");
 const path = require("path");
@@ -25,6 +30,16 @@ const { buildPrompt } = require("./src/templates/prompt-template");
 const { renderReportHtml } = require("./src/templates/render-report");
 const { generateReportData } = require("./src/services/cohere");
 const { run: runZimbra } = require("./src/services/zimbra-send-mail");
+
+if (process.env.DEMO_MODE === "true") {
+  process.env.COMPANY = process.env.COMPANY || "Demo Company";
+  process.env.CLIENT = process.env.CLIENT || "Demo Client";
+  process.env.PROJECT = process.env.PROJECT || "Demo Project";
+  process.env.FROM_NAME = process.env.FROM_NAME || "Demo PM";
+  process.env.PROJECT_START_DATE = process.env.PROJECT_START_DATE || "2026/01/01";
+}
+
+const isDemoMode = process.env.DEMO_MODE === "true";
 
 // ── Email delivery fallback ──────────────────────────────────────────────
 
@@ -62,6 +77,25 @@ async function openReportInBrowser(reportFilename) {
   await browser.close();
 }
 
+// ── Demo mode: load committed fixture messages into app-data ─────────────
+
+async function setupDemoMessages() {
+  const appDataDir = path.join(__dirname, "app-data");
+  fs.mkdirSync(appDataDir, { recursive: true });
+  const srcJson = path.join(
+    __dirname,
+    "src/tests/fixtures/demo-messages.json",
+  );
+  const srcTxt = path.join(
+    __dirname,
+    "src/tests/fixtures/demo-messages.txt",
+  );
+  fs.copyFileSync(srcJson, path.join(appDataDir, "messages.json"));
+  fs.copyFileSync(srcTxt, path.join(appDataDir, "messages.txt"));
+  log("📦 Demo mode: loaded committed fixture messages into app-data/");
+}
+
+
 // ── Main pipeline ─────────────────────────────────────────────────────────
 
 async function main(notifyOnly = false) {
@@ -73,7 +107,11 @@ async function main(notifyOnly = false) {
     return;
   }
 
-  await runTeams();
+  if (isDemoMode) {
+    await setupDemoMessages();
+  } else {
+    await runTeams();
+  }
   const reportDate = extractLastDateFromMessages(
     path.join(__dirname, "app-data/messages.json"),
   );
@@ -108,33 +146,43 @@ async function main(notifyOnly = false) {
   // for debugging and abort before sending.
   let reportData;
 
-  try {
-    reportData = await generateReportData(prompt);
-  } catch (error) {
-    const raw =
-      error?.rawResponse ??
-      error?.rawJsonText ??
-      error?.response?.data ??
-      error?.cause?.rawResponse ??
-      "";
-    if (raw) {
-      const debugPath = path.join(
-        __dirname,
-        `app-data/llm_raw_response_cohere.txt`,
-      );
-      try {
-        const payload =
-          typeof raw === "string" ? raw : JSON.stringify(raw, null, 2);
-        fs.writeFileSync(debugPath, payload, "utf-8");
-        console.error(`   Raw response saved to: ${debugPath}`);
-      } catch (_) {}
-    }
-    const snippet =
-      typeof raw === "string" ? raw.slice(0, 500) : JSON.stringify(raw).slice(0, 500);
-    if (snippet) console.error(`   Raw response snippet: ${snippet}`);
-    throw new Error(
-      `Failed to obtain/parse report JSON from Cohere: ${error?.message || error}`,
+  if (isDemoMode) {
+    reportData = JSON.parse(
+      fs.readFileSync(
+        path.join(__dirname, "src/tests/fixtures/demo-report-data.json"),
+        "utf-8",
+      ),
     );
+    log("📦 Using committed demo report data fixture.");
+  } else {
+    try {
+      reportData = await generateReportData(prompt);
+    } catch (error) {
+      const raw =
+        error?.rawResponse ??
+        error?.rawJsonText ??
+        error?.response?.data ??
+        error?.cause?.rawResponse ??
+        "";
+      if (raw) {
+        const debugPath = path.join(
+          __dirname,
+          `app-data/llm_raw_response_cohere.txt`,
+        );
+        try {
+          const payload =
+            typeof raw === "string" ? raw : JSON.stringify(raw, null, 2);
+          fs.writeFileSync(debugPath, payload, "utf-8");
+          console.error(`   Raw response saved to: ${debugPath}`);
+        } catch (_) {}
+      }
+      const snippet =
+        typeof raw === "string" ? raw.slice(0, 500) : JSON.stringify(raw).slice(0, 500);
+      if (snippet) console.error(`   Raw response snippet: ${snippet}`);
+      throw new Error(
+        `Failed to obtain/parse report JSON from Cohere: ${error?.message || error}`,
+      );
+    }
   }
 
   // Persist the generated report JSON for later reuse.
@@ -170,6 +218,11 @@ async function main(notifyOnly = false) {
     process.exit(1);
   }
   log(`✅ Report validated as HTML: ${reportFilename}`);
+
+  if (isDemoMode) {
+    log(`📄 Demo report generated: ${reportFilename}`);
+    return;
+  }
 
   // Optional: send formatted report summary to a Teams group via Playwright.
   if (process.env.MS_TEAM_REPORT_TO_GROUP) {

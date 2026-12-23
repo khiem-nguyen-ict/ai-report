@@ -1,0 +1,20 @@
+[
+  {
+    "author": "Alice Engineer",
+    "time": "09:15 AM",
+    "rawDate": "2026-12-23T09:15:00",
+    "text": "Finished the CI dummy report renderer implementation and ran the syntax check."
+  },
+  {
+    "author": "Bob Tester",
+    "time": "10:30 AM",
+    "rawDate": "2026-12-23T10:30:00",
+    "text": "Validated HTML output and placeholder substitution. No issues detected."
+  },
+  {
+    "author": "Carol Analyst",
+    "time": "02:00 PM",
+    "rawDate": "2026-12-23T14:00:00",
+    "text": "QA review complete. All sections exercised, ready for daily report generation."
+  }
+]
