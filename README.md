@@ -188,8 +188,6 @@ This enables manual review and continuous improvement of detection rules.
     # Email configuration (Zimbra)
     ZIMBRA_URL=https://webmail.example.com
     FROM_NAME=Your Name
-    EMAIL_USER=your-email@example.com
-    EMAIL_PASS=your-app-password
     TO_RECIPIENTS="Name" <email@example.com>; "Name" <email2@example.com>
     CC_RECIPIENTS="Name" <email@example.com>
 
@@ -307,8 +305,6 @@ The application will:
 | `FORCE_HARD_RELOAD` | Set to `"true"` to clear Chromium's browser cache and perform a cache-bypassed reload of Teams after the shell appears. Preserves the saved login session (cookies/IndexedDB); only clears stale cached resources that can cause intermittent missing messages in the virtualized message list. | No |
 | `ZIMBRA_URL` | Zimbra Classic webmail URL. Optional; email send is skipped when unset or blank, and the pipeline completes without sending. | No |
 | `FROM_NAME` | Sender display name | Yes |
-| `EMAIL_USER` | Email username for auto-filling Zimbra login | No |
-| `EMAIL_PASS` | Email password/app password for auto-filling Zimbra login | No |
 | `TO_RECIPIENTS` | Recipient email address(es) | Yes |
 | `CC_RECIPIENTS` | CC recipient email address(es) | No |
 | `COMPANY` | Company name used in report branding | No |

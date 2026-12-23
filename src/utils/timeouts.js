@@ -31,8 +31,7 @@ const APP_LOAD_ZIMBRA_TOOLBAR = 60_000;   // zimbra app toolbar
 
 // LOGIN
 const LOGIN_CHECK = 6_000;              // zimbra login-page detection
-const LOGIN_AUTO_FILL = 60_000;         // zimbra auto-fill login completion
-const LOGIN_MANUAL = 180_000;           // zimbra manual login completion, 3 minutes
+const LOGIN_MANUAL = 300_000;           // zimbra manual login completion, 5 minutes
 
 // API REQUEST
 const API_REQUEST_COHERE = 300_000;     // Cohere API, 5 minutes
@@ -59,7 +58,6 @@ module.exports = {
   APP_LOAD_TEAMS_MESSAGE_PANE,
   APP_LOAD_ZIMBRA_TOOLBAR,
   LOGIN_CHECK,
-  LOGIN_AUTO_FILL,
   LOGIN_MANUAL,
   API_REQUEST_COHERE,
   DELAY_FAST,
