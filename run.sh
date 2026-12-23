@@ -36,6 +36,7 @@ cd "$SCRIPT_DIR"
 # 🔥 Parse arguments: --env-file / -e before loading .env
 ENV_FILE="${ENV_FILE:-${SCRIPT_DIR}/.env}"
 notify_only=false
+demo_mode=false
 node_args=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -59,6 +60,11 @@ while [[ $# -gt 0 ]]; do
             ;;
         --notify)
             notify_only=true
+            shift
+            ;;
+        --demo)
+            demo_mode=true
+            node_args+=("$1")
             shift
             ;;
         *)
@@ -104,8 +110,12 @@ if [[ -f "$ENV_FILE" ]]; then
         export "$key"="$value"
     done < "$ENV_FILE"
 else
-    echo "❌ Env file not found: $ENV_FILE"
-    exit 1
+    if [[ "$demo_mode" == true ]]; then
+        echo "⚠️  Env file not found: $ENV_FILE (demo mode: using code defaults, no credentials)"
+    else
+        echo "❌ Env file not found: $ENV_FILE"
+        exit 1
+    fi
 fi
 
 # 🔥 Run Node script

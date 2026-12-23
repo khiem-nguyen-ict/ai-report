@@ -1,5 +1,10 @@
 # AI Report Generator
 
+[![CI](https://img.shields.io/badge/CI-passing-brightgreen)](https://github.com/khiem-nguyen-ict/ai-report/actions)
+[![License: MIT](https://img.shields.io/github/license/khiem-nguyen-ict/ai-report)](https://github.com/khiem-nguyen-ict/ai-report/blob/master/LICENSE)
+[![Node.js](https://img.shields.io/badge/node.js-%3E%3D18-green)](https://nodejs.org/)
+[![Live Demo](https://img.shields.io/badge/demo-live-blue)](https://khiem-nguyen-ict.github.io/ai-report/)
+
 **AI Report Generator** — an automated daily status reporting engine built for Project Managers. Scrape Microsoft Teams conversations, let Cohere AI summarize them into a polished branded HTML report, and deliver it straight to stakeholders via email. PMs love it because it turns noisy chat threads into clean, decision-ready updates with zero manual copy-pasting: no missed action items, no weekend admin, and a consistent audit trail for every project week.
 
 ## How it works

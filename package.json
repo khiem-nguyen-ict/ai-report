@@ -1,19 +1,38 @@
 {
   "name": "ai-report",
   "version": "1.0.0",
-  "description": "",
+  "description": "Automated daily status report generator for Project Managers: scrape Microsoft Teams, sanitize PII/secrets, generate branded HTML reports with Cohere AI, and deliver via email.",
   "main": "index.js",
   "scripts": {
     "test": "node src/tests/test-sanitize.js && node src/tests/test-render-report.js && node src/tests/test-prompt-template.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "demo": "node index.js --demo"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "ai-report",
+    "cohere",
+    "playwright",
+    "teams",
+    "report-generator",
+    "automation",
+    "sanitization",
+    "project-management",
+    "nodejs"
+  ],
+  "author": "Khiem Nguyen Thanh <nguyenthanhkhiemvn@gmail.com> (https://github.com/khiem-nguyen-ict)",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "axios": "^1.13.6",
     "dotenv": "^17.4.2",
     "playwright": "^1.62.1"
+  },
+  "homepage": "https://khiem-nguyen-ict.github.io/ai-report/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/khiem-nguyen-ict/ai-report.git"
+  },
+  "bugs": {
+    "url": "https://github.com/khiem-nguyen-ict/ai-report/issues"
   }
 }

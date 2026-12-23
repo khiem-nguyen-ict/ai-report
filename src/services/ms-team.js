@@ -25,9 +25,10 @@ const { generateReminderMessage } = require("./cohere");
 const { normalizeReportData } = require("../templates/render-report");
 
 const PROFILE_DIR = "./teams-profile";
+const IS_DEMO_MODE = process.argv.includes("--demo");
 const MS_TEAM_GROUP_NAME = process.env.MS_TEAM_GROUP_NAME;
 
-if (!MS_TEAM_GROUP_NAME) {
+if (!IS_DEMO_MODE && !MS_TEAM_GROUP_NAME) {
   console.error("❌ MS_TEAM_GROUP_NAME is not set in environment. Set it in .env and re-run.");
   process.exit(1);
 }
