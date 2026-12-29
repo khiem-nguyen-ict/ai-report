@@ -284,12 +284,21 @@ async function openMSTeamWebBrowser(forceSkipHardReload = false) {
     if (!reuseProfile) {
       throw e;
     }
-    // Saved profile exists but launch/login failed: delete it and retry once interactively.
+    // Saved profile exists but launch/login failed. First try a headed retry WITHOUT
+    // deleting the profile, so a transient timeout/redirect doesn't wipe the session.
     log(`⚠️  Teams launch/login failed with saved profile: ${e.message}`);
     context && (await context.close().catch(() => { }));
-    deleteSavedProfile();
-    log("🔁 Retrying with headless=false for manual login...");
-    ({ context, page } = await launchTeamsBrowser(false, forceSkipHardReload, slowMo));
+    log("🔁 Retrying with headless=false (keeping saved profile)...");
+    try {
+      ({ context, page } = await launchTeamsBrowser(false, forceSkipHardReload, slowMo));
+    } catch (e2) {
+      // Only invalidate the profile if the headed retry also fails to reach the shell.
+      log(`❌ Headed retry also failed: ${e2.message}`);
+      context && (await context.close().catch(() => { }));
+      deleteSavedProfile();
+      log("🔁 Retrying with a fresh profile (headless=false) for manual login...");
+      ({ context, page } = await launchTeamsBrowser(false, forceSkipHardReload, slowMo));
+    }
   }
   return { context, page };
 }

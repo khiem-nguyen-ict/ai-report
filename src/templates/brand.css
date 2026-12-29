@@ -66,7 +66,7 @@ body {
 
 /* ── Section card ── */
 .section {
-  width: 818px;
+  margin: 22px;
   max-width: 818px;
   background: #eef9ff;
   border: 1px solid #dde3ed;
@@ -197,7 +197,7 @@ body {
 
 /* ── HR Table ── */
 .hr-table {
-  width: 818px;
+  width: 100%;
   max-width: 818px;
   border-collapse: collapse;
   font-size: 15px;

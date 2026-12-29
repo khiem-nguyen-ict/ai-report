@@ -35,16 +35,18 @@ STEP 4 — Human Resources. Return entries in `humanResources` with fields: name
 - Billable rule: `billable = true` ONLY for people explicitly listed above with billable = true/Yes. Any person in the daily log who is NOT in either roster (fixed or conditional), OR is listed with billable = false/No, must have `billable = false`. Never default anyone to billable = true.
 - Default role: any person NOT listed in either roster must use exactly "{{DEFAULT_HR_ROLE}}" as their role. Do not substitute another role.
 2. Effort Scoring Rubric (evaluate ONLY from observable work evidence in the daily log — do NOT assume higher effort based on job title or seniority):
-- Casual chat only / no work-related content: 5% - 10%
-- Brief coordination, scheduling, or 1-2 short work replies (no formal daily report): 10% - 20%
-- Active technical discussion, reviewing, or partial task updates: 25% - 45%
-- Full daily report with moderate hands-on tasks: 50% - 75%
-- Full daily report with heavy, complex technical deliverables / multiple tasks completed: 80% - 100%
+   Use the tiers below as broad, overlapping bands that describe how intense the work was, not as hard buckets with correct endpoints. Choose the value that best matches the evidence. Where the evidence sits between two bands, pick an intermediate value instead of rounding to either band.
+   - Casual chat only / no work-related content: roughly 5-15%
+   - Brief coordination, scheduling, or 1-2 short work replies (no formal daily report): roughly 10-25%
+   - Active technical discussion, reviewing, or partial task updates: roughly 20-50%
+   - Full daily report with moderate hands-on tasks: roughly 45-75%
+   - Full daily report with heavy, complex technical deliverables / multiple tasks completed: roughly 75-100%
+   - Do NOT anchor to band boundaries. Do not default to the low or high end (e.g. 5, 10, 25, 45, 50, 75, 80, 100). Center the value inside the band when the evidence is typical/moderate; only use an endpoint when the evidence is unusually weak or unusually strong for that band.
 
 Rules for Effort Calculation:
 - First, score the person using the Rubric above based solely on their work output in the log.
 - Second, cap the final integer at their `maxEffort` (`min(rubricScore, maxEffort)`).
-- Never assign `maxEffort` unless the person's actual daily log activity strictly meets the highest tier of the rubric.
+- Never assign `maxEffort` unless the person's actual daily log activity clearly supports the highest tier of the rubric with substantial completed work; use `maxEffort` only in that case, never as a default.
 - Do NOT include any Effort Rationale or explanation field.
 
 ---
